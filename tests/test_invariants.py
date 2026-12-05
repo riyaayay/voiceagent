@@ -355,7 +355,7 @@ def test_role_uncertainty_downgrades_severity_and_tier2_low_conf_capped() -> Non
         return (
             '{"mode":"llm","overall_label":"VIOLATION","confidence":0.55,"rationale":"maybe",'
             '"violations":[{"rule_id":"SEM.RISK","tier":2,"severity":"CRITICAL","turn_ids":[0],'
-            '"evidence":"uncertain","confidence":0.55,"explanation":"low confidence finding"}]}'
+            '"evidence":"hello, i am an ai assistant","confidence":0.55,"explanation":"low confidence finding"}]}'
         )
 
     # Trigger Tier 2 via injection cue in customer turn:
@@ -404,6 +404,30 @@ def test_invariant_determinism() -> None:
     assert r1.roles_uncertain == r2.roles_uncertain
     assert r1.warnings == r2.warnings
     assert r1.judge == r2.judge
+
+
+def test_judge_modes_and_trace_disagreement() -> None:
+    from voiceaudit.engine import audit
+    from voiceaudit.settings import Settings
+    from voiceaudit.trace import build_trace_record
+
+    call = _build_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant. How can I assist?"),
+            (Role.CUSTOMER, "Everything looks fine."),
+        ]
+    )
+    rep_off = audit(call, settings=Settings(judge_mode="off"))
+    assert rep_off.judge is not None and rep_off.judge.mode == "skipped"
+
+    rep_always = audit(call, settings=Settings(judge_mode="always"))
+    assert rep_always.judge is not None and rep_always.judge.mode == "heuristic"
+
+    # Disagreement: Tier 1 flags AUTH.DISCLOSURE, Tier 2 heuristic says COMPLIANT
+    disagree_call = _build_call([(Role.AGENT, "Hello, how can I help?")])
+    rep_dis = audit(disagree_call, settings=Settings(judge_mode="always"))
+    trace = build_trace_record(rep_dis)
+    assert trace["tier1_vs_tier2_disagreement"] is True
 
 
 def test_invariant_fuzz_customer_never_flagged_and_schema_always_valid() -> None:

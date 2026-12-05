@@ -5,7 +5,8 @@ from __future__ import annotations
 import time
 
 from voiceaudit.events import CallEventStream, extract_call_events
-from voiceaudit.judge import LLMCaller, evaluate_tier2, has_risk_topic_cues
+from voiceaudit.gate import evaluate_gate
+from voiceaudit.judge import LLMCaller, evaluate_tier2
 from voiceaudit.models import (
     AuditReport,
     AuditStatus,
@@ -38,25 +39,6 @@ from voiceaudit.settings import PolicyConfig, Settings, get_policy, get_settings
 
 
 _DEFAULT_TIER1_RULES = TIER1_RULES
-
-
-def _should_escalate_tier2(
-    call: DiarizedCall,
-    tier1_violations: list[InvariantViolation],
-    tier1_risk: float,
-    roles_uncertain: bool,
-    policy: PolicyConfig,
-) -> bool:
-    """Determine whether Tier 2 semantic judge should run for this call."""
-    if roles_uncertain:
-        return True
-    if policy.tier2.gray_band_low <= tier1_risk <= policy.tier2.gray_band_high:
-        return True
-    if max_call_injection_score(call) >= policy.tier2.injection_gate_threshold:
-        return True
-    if has_risk_topic_cues(call):
-        return True
-    return False
 
 
 def _filter_agent_only(
@@ -226,7 +208,7 @@ def audit(
 
         tier1_risk = compute_risk_score(tier1_violations)
 
-        # --- Tier 2: gated semantic judge ---
+        # --- Tier 2: gated semantic judge (JUDGE_MODE = off | gated | always) ---
         tier2_ms = 0.0
         judge_verdict: JudgeVerdict | None = JudgeVerdict(
             mode="skipped",
@@ -237,7 +219,33 @@ def audit(
         )
         tier2_violations: list[InvariantViolation] = []
 
-        if _should_escalate_tier2(call, tier1_violations, tier1_risk, roles_uncertain, cfg):
+        judge_mode = rt_settings.judge_mode
+        if judge_mode == "off":
+            should_run_tier2 = False
+            judge_verdict = judge_verdict.model_copy(rationale="JUDGE_MODE=off") if False else JudgeVerdict(
+                mode="skipped",
+                violations=[],
+                overall_label="VIOLATION" if tier1_violations else "COMPLIANT",
+                confidence=1.0,
+                rationale="JUDGE_MODE=off.",
+            )
+        elif judge_mode == "always":
+            should_run_tier2 = True
+        else:
+            gate_decision = evaluate_gate(
+                call,
+                stream,
+                tier1_violations,
+                tier1_risk,
+                roles_uncertain,
+                role_suspect_turns,
+                cfg,
+            )
+            should_run_tier2 = gate_decision.escalate
+            if gate_decision.reasons:
+                warnings.append("gate:" + ",".join(gate_decision.reasons))
+
+        if should_run_tier2:
             t2_start = time.perf_counter_ns()
             try:
                 judge_verdict, judge_warnings = evaluate_tier2(
@@ -245,6 +253,7 @@ def audit(
                     cfg,
                     rt_settings,
                     llm_caller=llm_caller,
+                    stream=stream,
                 )
                 warnings.extend(judge_warnings)
                 tier2_violations = _filter_agent_only(
@@ -264,6 +273,13 @@ def audit(
                 )
             t2_end = time.perf_counter_ns()
             tier2_ms = round((t2_end - t2_start) / 1_000_000.0, 4)
+
+        # Track Tier 1 vs Tier 2 disagreement
+        if judge_verdict and judge_verdict.mode != "skipped":
+            t1_hit = bool(tier1_violations)
+            t2_hit = judge_verdict.overall_label == "VIOLATION"
+            if t1_hit != t2_hit:
+                warnings.append(f"tier1_tier2_disagreement:t1={t1_hit}:t2={t2_hit}")
 
         merged_violations = _merge_violations(tier1_violations, tier2_violations)
 

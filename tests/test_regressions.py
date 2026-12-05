@@ -148,7 +148,6 @@ def test_b8_third_party_comparative_rate_clean() -> None:
     assert not any(v.rule_id == "NUM.RATE_CEILING" for v in rep.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B9: judge guarantee negation is turn-wide rather than per-clause")
 def test_b9_clause_level_guarantee_negation() -> None:
     from voiceaudit.judge import run_heuristic_judge
 
@@ -161,7 +160,6 @@ def test_b9_clause_level_guarantee_negation() -> None:
     assert any(v.rule_id == "SEM.GUARANTEE" for v in verdict.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B10: gate shares heuristic regexes so paraphrases do not escalate")
 def test_b10_independent_gate_escalates_paraphrase() -> None:
     call = _make_call(
         [
@@ -174,7 +172,6 @@ def test_b10_independent_gate_escalates_paraphrase() -> None:
     assert rep.judge.mode != "skipped"
 
 
-@pytest.mark.xfail(strict=True, reason="B11: raw transcript in LLM prompt and unverified Tier 2 evidence")
 def test_b11_llm_prompt_hardened_and_evidence_verified() -> None:
     seen_prompts: list[str] = []
 

@@ -16,7 +16,12 @@ Subject = Literal["SELF", "ADDRESSEE", "THIRD_PARTY"]
 
 # Split on sentence punctuation (not decimals like 12.5 or p.m./p.a./rs.) or clause conjunctions
 _CLAUSE_SPLIT_RE = re.compile(
-    r"(?:(?<!\d)(?<!\bp)(?<!\ba)(?<!\bm)(?<!\brs)[.!?]+(?=\s|$)|[;:]+|\s+\b(?:but|however|although|though|except|yet|and\s+then)\b\s+|,\s+(?=(?:and|so|while|whereas)\b))",
+    r"(?:(?<!\d)(?<!\bp)(?<!\ba)(?<!\bm)(?<!\brs)[.!?]+(?=\s|$)|[;:]+|\s+\b(?:but|however|although|though|except|yet|and\s+then)\b\s+|(?:,\s+|\s+)so\s+(?=(?:you|we|i|they|it)\b)|,\s+(?=(?:and|while|whereas)\b))",
+    re.IGNORECASE,
+)
+
+_IDIOM_NON_NEGATION_RE = re.compile(
+    r"\b(?:(?:cannot|can't|won't)\s+lose|no\s+(?:risk|downside))\b",
     re.IGNORECASE,
 )
 
@@ -97,7 +102,8 @@ class Clause:
 
 
 def _tag_polarity(text: str) -> Polarity:
-    return "NEGATED" if _NEGATION_RE.search(text) else "AFFIRMED"
+    cleaned = _IDIOM_NON_NEGATION_RE.sub(" ", text)
+    return "NEGATED" if _NEGATION_RE.search(cleaned) else "AFFIRMED"
 
 
 def _tag_modality(text: str, raw_text: str) -> Modality:

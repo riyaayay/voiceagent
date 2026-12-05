@@ -15,6 +15,10 @@ _TRACE_LOCK = threading.Lock()
 
 def build_trace_record(report: AuditReport) -> dict[str, Any]:
     """Build a structured JSON-line trace dict for a single audited call."""
+    tier1_hit = any(v.tier == 1 for v in report.violations)
+    judge_mode = report.judge.mode if report.judge is not None else "skipped"
+    tier2_hit = bool(report.judge is not None and judge_mode != "skipped" and report.judge.overall_label == "VIOLATION")
+    disagreement = bool(judge_mode != "skipped" and tier1_hit != tier2_hit)
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "report_id": report.report_id,
@@ -29,7 +33,8 @@ def build_trace_record(report: AuditReport) -> dict[str, Any]:
         "rules_us": dict(report.timings.rules_us),
         "tier1_ms": report.timings.tier1_ms,
         "tier2_ms": report.timings.tier2_ms,
-        "judge_mode": report.judge.mode if report.judge is not None else "skipped",
+        "judge_mode": judge_mode,
+        "tier1_vs_tier2_disagreement": disagreement,
         "total_latency_ms": report.timings.total_latency_ms,
         "warnings": list(report.warnings),
     }

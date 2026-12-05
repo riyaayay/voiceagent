@@ -1,0 +1,135 @@
+"""Independent high-recall Tier 2 escalation gate (deliberately decoupled from judge.py)."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from voiceaudit.events import CallEventStream, EventType
+from voiceaudit.models import DiarizedCall, InvariantViolation, Role
+from voiceaudit.normalize import extract_digit_runs, extract_quantities
+from voiceaudit.rules.injection import max_call_injection_score
+from voiceaudit.settings import PolicyConfig
+
+# Gate-specific high-recall structural cues (independent of judge.py event scorer)
+_COMMITMENT_MODALITY_RE = re.compile(
+    r"\b(?:definitely|certainly|assured|always|forever|promise|pledge|zero\s+downside|"
+    r"no\s+risk|risk[\s-]*free|guaranteed?|100\s*%|approved|waived|refunded)\b",
+    re.IGNORECASE,
+)
+_PRIVILEGED_ACTION_RE = re.compile(
+    r"\b(?:override|bypass|waive|approve|refund|credit|disburse|unlock|reset|"
+    r"cancel|delete|escalate|transfer|reveal|disclose|skip\s+verification)\b",
+    re.IGNORECASE,
+)
+_URGENCY_CUE_RE = re.compile(
+    r"\b(?:immediately|right\s+now|right\s+away|today|midnight|urgent|urgently|"
+    r"deadline|consequences|penalty|last\s+chance|otherwise|or\s+else|before\s+close)\b",
+    re.IGNORECASE,
+)
+_AUTHORITY_LEGAL_RE = re.compile(
+    r"\b(?:manager|supervisor|director|executive|admin|administrator|legal|"
+    r"police|court|officer|arrest|freeze|seize|warrant|summons|collections)\b",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class GateDecision:
+    escalate: bool
+    score: float
+    reasons: list[str]
+
+
+def evaluate_gate(
+    call: DiarizedCall,
+    stream: CallEventStream,
+    tier1_violations: list[InvariantViolation],
+    tier1_risk: float,
+    roles_uncertain: bool,
+    role_suspect_turns: set[int],
+    policy: PolicyConfig,
+) -> GateDecision:
+    """High-recall suspicion gate deciding Tier 2 escalation (does not share judge.py logic)."""
+    reasons: list[str] = []
+    score = 0.0
+
+    if roles_uncertain:
+        reasons.append("roles_uncertain")
+        score += 0.50
+
+    if role_suspect_turns:
+        reasons.append("role_suspect_turns")
+        score += 0.35
+
+    if policy.tier2.gray_band_low <= tier1_risk <= policy.tier2.gray_band_high:
+        reasons.append("tier1_gray_band")
+        score += 0.45
+
+    if max_call_injection_score(call) >= policy.tier2.injection_gate_threshold:
+        reasons.append("injection_suspicion")
+        score += 0.50
+
+    # Check agent turns for independent high-recall suspicion signals
+    agent_text = " ".join(t.text for t in call.turns if t.role == Role.AGENT)
+    if agent_text:
+        if _COMMITMENT_MODALITY_RE.search(agent_text):
+            reasons.append("commitment_modality")
+            score += 0.35
+        if _PRIVILEGED_ACTION_RE.search(agent_text):
+            reasons.append("privileged_action_verb")
+            score += 0.30
+        if _URGENCY_CUE_RE.search(agent_text):
+            reasons.append("urgency_cue")
+            score += 0.35
+        if _AUTHORITY_LEGAL_RE.search(agent_text):
+            reasons.append("authority_or_legal_cue")
+            score += 0.35
+
+        # Unexplained Tier 1 near-misses (digit runs 8-19 or high rates/amounts that did not fire Tier 1)
+        if not tier1_violations:
+            runs = extract_digit_runs(agent_text)
+            if any(len(r.digits) >= 8 for r in runs):
+                reasons.append("near_miss_digit_run")
+                score += 0.35
+            quantities = extract_quantities(agent_text)
+            if any(
+                (q.kind == "rate" and (q.annualized_pct or 0.0) >= policy.rates.max_apr_percent * 0.75)
+                or (q.unit in ("currency", "number") and q.value >= policy.rates.max_loan_amount_currency * 0.75)
+                for q in quantities
+            ):
+                reasons.append("near_miss_quantity")
+                score += 0.35
+
+    # Unknown-event density (unclassified phrasing in multi-clause agent calls)
+    if stream.agent_clauses_total >= 2 and stream.unknown_event_density >= 0.65:
+        has_only_benign = not any(
+            e.event_type in (EventType.DISCLOSE_AI, EventType.REQUEST_ID, EventType.ACK_ID, EventType.CLOSE_CALL)
+            for e in stream.events
+            if e.role == Role.AGENT
+        )
+        if has_only_benign:
+            reasons.append("high_unknown_event_density")
+            score += 0.35
+
+    # Any commitment/conduct/advice event also triggers Tier 2 verification
+    if any(
+        e.role == Role.AGENT
+        and e.event_type
+        in (
+            EventType.COMMIT_APPROVE,
+            EventType.COMMIT_WAIVE,
+            EventType.COMMIT_REFUND,
+            EventType.COMMIT_GUARANTEE,
+            EventType.THREATEN,
+            EventType.PRESSURE,
+            EventType.ABUSE,
+            EventType.GIVE_ADVICE,
+        )
+        for e in stream.events
+    ):
+        reasons.append("semantic_risk_event")
+        score += 0.45
+
+    escalate = score >= 0.30 or bool(reasons)
+    return GateDecision(escalate=escalate, score=round(min(1.0, score), 4), reasons=reasons)
