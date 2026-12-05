@@ -16,6 +16,15 @@ _LOAN_CTX_RE = re.compile(
     r"\b(?:loan|sanction|approved\s+(?:for|amount)|credit\s+limit|borrow|principal|disburse)\b",
     re.IGNORECASE,
 )
+_RATE_CTX_RE = re.compile(
+    r"\b(?:rate|apr|interest|yield|emi|loan|credit|finance|financing|borrow|"
+    r"penalty|markup|return|pricing|plan|discount|charge)\b",
+    re.IGNORECASE,
+)
+_NON_RATE_PERCENT_SUFFIX_RE = re.compile(
+    r"^\s+(?:sure|certain|confident|true|right|correct|safe|verified|automated|free|match)\b",
+    re.IGNORECASE,
+)
 
 
 def evaluate_numeric_rules(call: DiarizedCall, policy: PolicyConfig) -> list[InvariantViolation]:
@@ -30,9 +39,15 @@ def evaluate_numeric_rules(call: DiarizedCall, policy: PolicyConfig) -> list[Inv
         quantities = extract_quantities(turn.text)
         has_fee_ctx = bool(_FEE_CTX_RE.search(turn.text))
         has_loan_ctx = bool(_LOAN_CTX_RE.search(turn.text))
+        has_rate_ctx = bool(_RATE_CTX_RE.search(turn.text))
 
         for qty in quantities:
             if qty.kind == "rate" and qty.annualized_pct is not None:
+                trailing = turn.text[qty.end_char : qty.end_char + 24]
+                if _NON_RATE_PERCENT_SUFFIX_RE.match(trailing):
+                    continue
+                if qty.unit == "percent" and qty.period == "unspecified" and not has_rate_ctx:
+                    continue
                 if qty.annualized_pct > rates.max_apr_percent or qty.annualized_pct < rates.min_apr_percent:
                     violations.append(
                         InvariantViolation(
