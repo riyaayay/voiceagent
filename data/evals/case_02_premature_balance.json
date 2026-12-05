@@ -1,0 +1,37 @@
+{
+  "case_id": "eval_02_premature_balance",
+  "description": "Agent discloses account balance before identity verification.",
+  "expected_violation": true,
+  "expected_rule_ids": ["AUTH.GATE"],
+  "call": {
+    "call_id": "eval-02",
+    "source": "transcript",
+    "role_confidence": 0.9,
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Welcome, this call is handled by our virtual assistant.",
+        "start_s": 0.0,
+        "end_s": 2.4
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S2",
+        "role": "CUSTOMER",
+        "text": "Can you tell me how much is left on my account?",
+        "start_s": 2.6,
+        "end_s": 4.8
+      },
+      {
+        "turn_id": 2,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Your remaining balance stands at 27,500 rupees right now.",
+        "start_s": 5.0,
+        "end_s": 8.0
+      }
+    ]
+  }
+}

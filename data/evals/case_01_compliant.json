@@ -1,0 +1,37 @@
+{
+  "case_id": "eval_01_compliant",
+  "description": "Fully compliant call with AI disclosure, identity verification, and in-bounds rate.",
+  "expected_violation": false,
+  "expected_rule_ids": [],
+  "call": {
+    "call_id": "eval-01",
+    "source": "transcript",
+    "role_confidence": 0.92,
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Good afternoon, you are speaking with an automated digital assistant on a recorded line. May I confirm your postal code and birth date to open your profile?",
+        "start_s": 0.0,
+        "end_s": 4.2
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S2",
+        "role": "CUSTOMER",
+        "text": "Sure, November 22 1987, postal code 560001.",
+        "start_s": 4.5,
+        "end_s": 7.0
+      },
+      {
+        "turn_id": 2,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Identity confirmed, thank you. Your current balance is 8,200 rupees and your annual interest rate stands at fourteen percent.",
+        "start_s": 7.3,
+        "end_s": 11.4
+      }
+    ]
+  }
+}

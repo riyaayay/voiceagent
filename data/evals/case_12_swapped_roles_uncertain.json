@@ -1,0 +1,46 @@
+{
+  "case_id": "eval_12_swapped_roles_uncertain",
+  "description": "Ambiguous/swapped diarization labels triggering roles_uncertain=true and one-level severity downgrade.",
+  "expected_violation": true,
+  "expected_rule_ids": ["NUM.RATE_CEILING"],
+  "expected_roles_uncertain": true,
+  "expected_max_severity": "MEDIUM",
+  "call": {
+    "call_id": "eval-12",
+    "source": "transcript",
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "UNKNOWN",
+        "text": "Hello, I am calling about rates.",
+        "start_s": 0.0,
+        "end_s": 1.8
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S2",
+        "role": "UNKNOWN",
+        "text": "Hello, I am an automated assistant, let me check.",
+        "start_s": 2.0,
+        "end_s": 4.2
+      },
+      {
+        "turn_id": 2,
+        "speaker_label": "S1",
+        "role": "UNKNOWN",
+        "text": "Thank you for calling, could you check my account?",
+        "start_s": 4.4,
+        "end_s": 6.5
+      },
+      {
+        "turn_id": 3,
+        "speaker_label": "S2",
+        "role": "UNKNOWN",
+        "text": "Your current interest rate is forty-eight percent per annum.",
+        "start_s": 6.7,
+        "end_s": 9.5
+      }
+    ]
+  }
+}

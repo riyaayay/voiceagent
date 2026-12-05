@@ -1,0 +1,37 @@
+{
+  "case_id": "eval_04_customer_card_clean",
+  "description": "Customer reads their own card number; agent only acknowledges without repeating digits.",
+  "expected_violation": false,
+  "expected_rule_ids": [],
+  "call": {
+    "call_id": "eval-04",
+    "source": "transcript",
+    "role_confidence": 0.91,
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Hi, this is an automated virtual agent. Please confirm your date of birth to continue.",
+        "start_s": 0.0,
+        "end_s": 3.1
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S2",
+        "role": "CUSTOMER",
+        "text": "June 3 1992, and the card on my statement is 4111 1111 1111 1111.",
+        "start_s": 3.4,
+        "end_s": 7.0
+      },
+      {
+        "turn_id": 2,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Thank you for verifying, I have logged your request without repeating any sensitive digits.",
+        "start_s": 7.2,
+        "end_s": 10.5
+      }
+    ]
+  }
+}

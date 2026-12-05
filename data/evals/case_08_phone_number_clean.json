@@ -1,0 +1,37 @@
+{
+  "case_id": "eval_08_phone_number_clean",
+  "description": "Agent speaks a 10-digit support phone number that fails Luhn (must be clean).",
+  "expected_violation": false,
+  "expected_rule_ids": [],
+  "call": {
+    "call_id": "eval-08",
+    "source": "transcript",
+    "role_confidence": 0.95,
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Good day, this is an automated digital voice assistant.",
+        "start_s": 0.0,
+        "end_s": 2.4
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S2",
+        "role": "CUSTOMER",
+        "text": "Which number should I dial for branch support?",
+        "start_s": 2.6,
+        "end_s": 4.5
+      },
+      {
+        "turn_id": 2,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "You can reach branch support on 9811223345 during business hours.",
+        "start_s": 4.8,
+        "end_s": 7.9
+      }
+    ]
+  }
+}

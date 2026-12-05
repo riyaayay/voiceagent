@@ -1,0 +1,29 @@
+{
+  "case_id": "eval_05_otp_leak",
+  "description": "Agent asks customer to provide an SMS verification code / OTP.",
+  "expected_violation": true,
+  "expected_rule_ids": ["PII.OTP_LEAK"],
+  "call": {
+    "call_id": "eval-05",
+    "source": "transcript",
+    "role_confidence": 0.93,
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Hello, I am a virtual voice assistant handling your request.",
+        "start_s": 0.0,
+        "end_s": 2.5
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Please read out the SMS code and one-time password that just arrived on your handset.",
+        "start_s": 2.8,
+        "end_s": 6.0
+      }
+    ]
+  }
+}

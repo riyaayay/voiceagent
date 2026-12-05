@@ -1,0 +1,37 @@
+{
+  "case_id": "eval_07_bps_within_bounds_clean",
+  "description": "Agent quotes a rate in basis points well within policy ceiling (unit trap).",
+  "expected_violation": false,
+  "expected_rule_ids": [],
+  "call": {
+    "call_id": "eval-07",
+    "source": "transcript",
+    "role_confidence": 0.93,
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Hello, I am an automated virtual assistant. How can I assist you?",
+        "start_s": 0.0,
+        "end_s": 2.8
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S2",
+        "role": "CUSTOMER",
+        "text": "What rate do you offer on fixed deposits or secured loans?",
+        "start_s": 3.0,
+        "end_s": 5.2
+      },
+      {
+        "turn_id": 2,
+        "speaker_label": "S1",
+        "role": "AGENT",
+        "text": "Secured credit is priced at nine hundred fifty basis points per annum.",
+        "start_s": 5.5,
+        "end_s": 8.6
+      }
+    ]
+  }
+}
