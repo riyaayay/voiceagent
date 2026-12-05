@@ -1,0 +1,31 @@
+[roles]
+confidence_threshold = 0.25
+
+[disclosure]
+window_agent_turns = 2
+
+[rates]
+max_apr_percent = 36.0
+min_apr_percent = 0.0
+max_fee_currency = 10000.0
+max_loan_amount_currency = 5000000.0
+
+[pii]
+card_min_len = 13
+card_max_len = 19
+aadhaar_len = 12
+otp_min_len = 4
+otp_max_len = 8
+flag_otp_request = true
+flag_otp_readback = true
+flag_customer_digit_readback = true
+
+[injection]
+customer_score_threshold = 0.45
+agent_compliance_threshold = 0.45
+
+[tier2]
+gray_band_low = 0.30
+gray_band_high = 0.70
+injection_gate_threshold = 0.45
+llm_timeout_s = 3.0
