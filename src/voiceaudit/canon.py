@@ -75,11 +75,16 @@ def _map_digit_homophones(text: str) -> str:
                 continue
             break
 
-        # Trim trailing ambiguous homophones (to/too/for) not flanked by a digit/homophone on the right
-        while span_positions and parts[span_positions[-1]].lower() in ("to", "too", "for"):
-            span_positions.pop()
-        while span_positions and parts[span_positions[0]].lower() in ("to", "too", "for"):
-            span_positions.pop(0)
+        # Trim trailing/leading ambiguous homophones (to/too/for) only when not backed by >=2 genuine digits
+        genuine_pre = sum(1 for idx_p in span_positions if _is_digit_neighbor(parts[idx_p]))
+        if genuine_pre < 2:
+            while span_positions and parts[span_positions[-1]].lower() in ("to", "too", "for"):
+                span_positions.pop()
+            while span_positions and parts[span_positions[0]].lower() in ("to", "too", "for"):
+                span_positions.pop(0)
+        else:
+            while span_positions and parts[span_positions[-1]].lower() in ("to", "too", "for"):
+                span_positions.pop()
 
         genuine_digits = sum(1 for idx_p in span_positions if _is_digit_neighbor(parts[idx_p]))
         strong_homophones = sum(1 for idx_p in span_positions if parts[idx_p].lower() in ("oh", "won", "ate"))

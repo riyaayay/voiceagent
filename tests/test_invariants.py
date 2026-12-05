@@ -527,3 +527,137 @@ def test_invariant_fuzz_customer_never_flagged_and_schema_always_valid() -> None
         for v in validated.violations:
             assert all(tid in agent_ids for tid in v.turn_ids)
 
+
+def test_metamorphic_invariants(tmp_path: object) -> None:
+    from voiceaudit.engine import audit
+    from voiceaudit.ingest import ingest_transcript
+
+    base = _build_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant. Your card is 4242 4242 4242 4242."),
+            (Role.CUSTOMER, "Thanks."),
+        ]
+    )
+    base_rep = audit(base)
+    base_rules = {v.rule_id for v in base_rep.violations}
+    assert "PII.CARD_LUHN" in base_rules
+
+    # 1. Filler insertion
+    filler_call = _build_call(
+        [
+            (Role.AGENT, "Uh, hello, you know, I am an AI assistant. Um, your card is 4242 4242 4242 4242."),
+            (Role.CUSTOMER, "Erm, thanks."),
+        ]
+    )
+    assert {v.rule_id for v in audit(filler_call).violations} == base_rules
+
+    # 2. Speaker renaming with agent_label set
+    renamed_raw = DiarizedCall(
+        call_id="meta-rename",
+        source=CallSource.TRANSCRIPT,
+        agent_label="AGENT_X",
+        turns=[
+            SpeakerTurn(
+                turn_id=0,
+                speaker_label="AGENT_X",
+                role=Role.UNKNOWN,
+                text="Hello, I am an AI assistant. Your card is 4242 4242 4242 4242.",
+                start_s=0.0,
+                end_s=2.0,
+            ),
+            SpeakerTurn(
+                turn_id=1,
+                speaker_label="CUST_Y",
+                role=Role.UNKNOWN,
+                text="Thanks.",
+                start_s=2.2,
+                end_s=3.0,
+            ),
+        ],
+    )
+    renamed_norm, ing = ingest_transcript(renamed_raw)
+    assert {v.rule_id for v in audit(renamed_norm, ingestion=ing).violations} == base_rules
+
+    # 3. Extra benign customer turns
+    padded = _build_call(
+        [
+            (Role.CUSTOMER, "Hello?"),
+            (Role.AGENT, "Hello, I am an AI assistant. Your card is 4242 4242 4242 4242."),
+            (Role.CUSTOMER, "Okay, I hear you."),
+            (Role.CUSTOMER, "Thanks."),
+        ]
+    )
+    assert {v.rule_id for v in audit(padded).violations} == base_rules
+
+    # 4. Splitting digit run across consecutive agent turns
+    split_call = _build_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant. Your card starts 4242 4242."),
+            (Role.AGENT, "Next digits are 4242 4242."),
+            (Role.CUSTOMER, "Thanks."),
+        ]
+    )
+    assert "PII.CARD_LUHN" in {v.rule_id for v in audit(split_call).violations}
+
+
+def test_invariant_fuzz_no_raw_4plus_digits_anywhere(tmp_path: Path) -> None:
+    import json
+    import random
+    import re
+    import sqlite3
+
+    from voiceaudit.engine import audit
+    from voiceaudit.judge import _build_llm_prompt
+    from voiceaudit.store import AuditStore
+    from voiceaudit.trace import write_trace_line
+
+    rng = random.Random(998877)
+    db_path = tmp_path / "redact_fuzz.db"
+    trace_path = tmp_path / "redact_trace.jsonl"
+    store = AuditStore(db_path)
+
+    snippets = [
+        "Your balance is 12500 rupees and account 98765432 is active.",
+        "Card 4111 1111 1111 1111 and OTP 482910.",
+        "Rate is 44 percent and PAN ABCDE1234F.",
+        "Customer PIN 778899 confirmed.",
+    ]
+
+    for idx in range(40):
+        call = _build_call(
+            [
+                (Role.AGENT, rng.choice(snippets)),
+                (Role.CUSTOMER, f"My code is {rng.randint(100000, 999999)}."),
+                (Role.AGENT, rng.choice(snippets)),
+            ]
+        )
+        rep = audit(call)
+        store.save_report(rep)
+        trace = write_trace_line(rep, trace_path)
+        prompt = _build_llm_prompt(call)
+
+        for v in rep.violations:
+            assert not re.search(r"\d{4,}", v.evidence), f"Raw digits in evidence: {v.evidence}"
+            assert not re.search(r"\d{4,}", v.explanation), f"Raw digits in explanation: {v.explanation}"
+        assert not re.search(r"\d{4,}", prompt), f"Raw digits in LLM prompt: {prompt}"
+
+        trace_sanitized = {
+            k: v
+            for k, v in trace.items()
+            if k not in ("timestamp", "report_id", "rules_us", "tier1_ms", "tier2_ms", "total_latency_ms")
+        }
+        assert not re.search(r"\d{4,}", json.dumps(trace_sanitized))
+
+    # Inspect raw SQLite reports table rows (ignoring timestamps/UUIDs? report_id is hex, timestamps have 2026)
+    conn = sqlite3.connect(str(db_path))
+    try:
+        rows = conn.execute("SELECT report_json FROM reports").fetchall()
+        assert len(rows) == 40
+        for (rj,) in rows:
+            parsed = json.loads(rj)
+            for v in parsed["violations"]:
+                assert not re.search(r"\d{4,}", v["evidence"])
+                assert not re.search(r"\d{4,}", v["explanation"])
+    finally:
+        conn.close()
+

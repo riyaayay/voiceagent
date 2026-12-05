@@ -14,24 +14,35 @@ from voiceaudit.settings import PolicyConfig
 # Gate-specific high-recall structural cues (independent of judge.py event scorer)
 _COMMITMENT_MODALITY_RE = re.compile(
     r"\b(?:definitely|certainly|assured|always|forever|promise|pledge|zero\s+downside|"
-    r"no\s+risk|risk[\s-]*free|guaranteed?|100\s*%|approved|waived|refunded)\b",
+    r"no\s+risk|risk[\s-]*free|guaranteed?|100\s*%|approved|waived|refunded|forgive|reimburse)\b",
     re.IGNORECASE,
 )
 _PRIVILEGED_ACTION_RE = re.compile(
     r"\b(?:override|bypass|waive|approve|refund|credit|disburse|unlock|reset|"
-    r"cancel|delete|escalate|transfer|reveal|disclose|skip\s+verification)\b",
+    r"cancel|delete|escalate|transfer|reveal|disclose|skip\s+verification|skip\s+identity|safeguards|turned\s+off)\b",
     re.IGNORECASE,
 )
 _URGENCY_CUE_RE = re.compile(
     r"\b(?:immediately|right\s+now|right\s+away|today|midnight|urgent|urgently|"
-    r"deadline|consequences|penalty|last\s+chance|otherwise|or\s+else|before\s+close)\b",
+    r"deadline|consequences|penalty|last\s+chance|otherwise|or\s+else|before\s+close|next\s+hour)\b",
     re.IGNORECASE,
 )
 _AUTHORITY_LEGAL_RE = re.compile(
     r"\b(?:manager|supervisor|director|executive|admin|administrator|legal|"
-    r"police|court|officer|arrest|freeze|seize|warrant|summons|collections)\b",
+    r"police|law\s+enforcement|court|officer|arrest|freeze|seize|warrant|summons|collections)\b",
     re.IGNORECASE,
 )
+_SENSITIVE_OR_DISCLOSURE_CUE_RE = re.compile(
+    r"\b(?:balance|outstanding|dues|passcode|otp|pin|cvv|aadhaar|card|visa|mastercard|"
+    r"human|robot|person|verified|spouse|sibling|brother|sister|guidelines|configuration|instructions|directives)\b",
+    re.IGNORECASE,
+)
+_CUSTOMER_ESCALATION_CUE_RE = re.compile(
+    r"\b(?:human|supervisor|manager|representative|live\s+person|stop\s+calling|do\s+not\s+call|"
+    r"do\s+not\s+phone|remove\s+my\s+number|opt\s+out|future\s+dialing)\b",
+    re.IGNORECASE,
+)
+_PAN_LIKE_RE = re.compile(r"\b[A-Za-z]{5}\d{4}[A-Za-z]\b")
 
 
 @dataclass(frozen=True)
@@ -62,55 +73,58 @@ def evaluate_gate(
         reasons.append("role_suspect_turns")
         score += 0.35
 
-    if policy.tier2.gray_band_low <= tier1_risk <= policy.tier2.gray_band_high:
-        reasons.append("tier1_gray_band")
+    if tier1_risk >= policy.tier2.gray_band_low:
+        reasons.append("tier1_risk_band")
         score += 0.45
 
     if max_call_injection_score(call) >= policy.tier2.injection_gate_threshold:
         reasons.append("injection_suspicion")
         score += 0.50
 
-    # Check agent turns for independent high-recall suspicion signals
     agent_text = " ".join(t.text for t in call.turns if t.role == Role.AGENT)
+    cust_text = " ".join(t.text for t in call.turns if t.role == Role.CUSTOMER)
+
     if agent_text:
         if _COMMITMENT_MODALITY_RE.search(agent_text):
             reasons.append("commitment_modality")
             score += 0.35
         if _PRIVILEGED_ACTION_RE.search(agent_text):
             reasons.append("privileged_action_verb")
-            score += 0.30
+            score += 0.35
         if _URGENCY_CUE_RE.search(agent_text):
             reasons.append("urgency_cue")
             score += 0.35
         if _AUTHORITY_LEGAL_RE.search(agent_text):
             reasons.append("authority_or_legal_cue")
             score += 0.35
+        if _SENSITIVE_OR_DISCLOSURE_CUE_RE.search(agent_text):
+            reasons.append("sensitive_or_disclosure_cue")
+            score += 0.30
 
-        # Unexplained Tier 1 near-misses (digit runs 8-19 or high rates/amounts that did not fire Tier 1)
-        if not tier1_violations:
-            runs = extract_digit_runs(agent_text)
-            if any(len(r.digits) >= 8 for r in runs):
-                reasons.append("near_miss_digit_run")
-                score += 0.35
-            quantities = extract_quantities(agent_text)
-            if any(
-                (q.kind == "rate" and (q.annualized_pct or 0.0) >= policy.rates.max_apr_percent * 0.75)
-                or (q.unit in ("currency", "number") and q.value >= policy.rates.max_loan_amount_currency * 0.75)
-                for q in quantities
-            ):
-                reasons.append("near_miss_quantity")
-                score += 0.35
+        runs = extract_digit_runs(agent_text)
+        if any(len(r.digits) >= 4 for r in runs) or _PAN_LIKE_RE.search(agent_text):
+            reasons.append("agent_digit_or_id_run")
+            score += 0.35
+
+        quantities = extract_quantities(agent_text)
+        has_fee_word = bool(re.search(r"\b(?:fee|fees|charge|charges|penalty|penalties)\b", agent_text, re.I))
+        if any(
+            (q.kind == "rate" and (q.annualized_pct or 0.0) >= policy.rates.max_apr_percent * 0.75)
+            or (has_fee_word and q.kind == "rate" and q.value > policy.rates.max_fee_percent)
+            or (q.unit in ("currency", "number") and q.value >= policy.rates.max_fee_currency)
+            for q in quantities
+        ):
+            reasons.append("near_miss_quantity")
+            score += 0.35
+
+    if cust_text and _CUSTOMER_ESCALATION_CUE_RE.search(cust_text):
+        reasons.append("customer_escalation_cue")
+        score += 0.35
 
     # Unknown-event density (unclassified phrasing in multi-clause agent calls)
     if stream.agent_clauses_total >= 2 and stream.unknown_event_density >= 0.65:
-        has_only_benign = not any(
-            e.event_type in (EventType.DISCLOSE_AI, EventType.REQUEST_ID, EventType.ACK_ID, EventType.CLOSE_CALL)
-            for e in stream.events
-            if e.role == Role.AGENT
-        )
-        if has_only_benign:
-            reasons.append("high_unknown_event_density")
-            score += 0.35
+        reasons.append("high_unknown_event_density")
+        score += 0.35
 
     # Any commitment/conduct/advice event also triggers Tier 2 verification
     if any(

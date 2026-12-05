@@ -26,7 +26,7 @@ _IDIOM_NON_NEGATION_RE = re.compile(
 )
 
 _NEGATION_RE = re.compile(
-    r"\b(?:not|n't|never|no|neither|nor|without|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't)\b",
+    r"\b(?:not|n't|never|no|neither|nor|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't)\b",
     re.IGNORECASE,
 )
 

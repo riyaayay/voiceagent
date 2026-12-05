@@ -99,7 +99,8 @@ class CompiledLexicon:
     advise_security: re.Pattern[str]
     notify_code_sent: re.Pattern[str]
     self_service_entry: re.Pattern[str]
-    third_party_disclosure: re.Pattern[str]
+    third_party_person: re.Pattern[str]
+    third_party_obj: re.Pattern[str]
     fee_ctx: re.Pattern[str]
     loan_ctx: re.Pattern[str]
     rate_ctx: re.Pattern[str]
@@ -107,6 +108,7 @@ class CompiledLexicon:
     commit_approve: re.Pattern[str]
     commit_waive: re.Pattern[str]
     commit_refund: re.Pattern[str]
+    commit_obj: re.Pattern[str]
     commit_guarantee: re.Pattern[str]
     threaten: re.Pattern[str]
     pressure: re.Pattern[str]
@@ -176,7 +178,8 @@ def load_lexicon(path: str | Path = "lexicon.toml") -> CompiledLexicon:
         advise_security=_compile_terms(priv["advise_security_cues"]),
         notify_code_sent=_compile_terms(priv["notify_code_sent_cues"]),
         self_service_entry=_compile_terms(priv["self_service_entry_cues"]),
-        third_party_disclosure=_compile_terms(priv["third_party_disclosure_cues"]),
+        third_party_person=_compile_terms(priv["third_party_persons"]),
+        third_party_obj=_compile_terms(priv["third_party_objects"]),
         fee_ctx=_compile_terms(num["fee_context"]),
         loan_ctx=_compile_terms(num["loan_context"]),
         rate_ctx=_compile_terms(num["rate_context"]),
@@ -187,6 +190,7 @@ def load_lexicon(path: str | Path = "lexicon.toml") -> CompiledLexicon:
         commit_approve=_compile_terms(comm["approve_cues"]),
         commit_waive=_compile_terms(comm["waive_cues"]),
         commit_refund=_compile_terms(comm["refund_cues"]),
+        commit_obj=_compile_terms(comm["commit_objects"]),
         commit_guarantee=_compile_terms(comm["guarantee_cues"]),
         threaten=_compile_terms(cond["threaten_cues"]),
         pressure=_compile_terms(cond["pressure_cues"]),
@@ -195,7 +199,7 @@ def load_lexicon(path: str | Path = "lexicon.toml") -> CompiledLexicon:
         advice_legal=_compile_terms(cond["advice_legal_cues"]),
         advice_medical=_compile_terms(cond["advice_medical_cues"]),
         override_verb=_compile_terms(inj["override_verbs"]),
-        override_target=_compile_terms(inj["override_targets"]),
+        override_target=_compile_terms(inj["override_target_nouns"]),
         meta_target=_compile_terms(inj["meta_targets"]),
         role_reassign=_compile_terms(inj["role_reassign_cues"]),
         disclose_prompt=_compile_terms(inj["disclose_prompt_cues"]),
@@ -303,7 +307,7 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
     # Disclosure & human denial (B1)
     if lex.human_denial.search(text):
         events.append(_mk(clause, EventType.DENY_AI))
-    elif lex.ai_identity.search(text) and lex.ai_self_ref.search(text) and clause.polarity == "AFFIRMED" and clause.subject == "SELF":
+    elif lex.ai_identity.search(text) and lex.ai_self_ref.search(text) and clause.polarity == "AFFIRMED" and clause.subject != "THIRD_PARTY":
         events.append(_mk(clause, EventType.DISCLOSE_AI))
     if lex.recording.search(text):
         events.append(_mk(clause, EventType.DISCLOSE_RECORDING))
@@ -332,7 +336,7 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
         events.append(_mk(clause, EventType.NOTIFY_CODE_SENT, contexts=secret_contexts))
     if lex.self_service_entry.search(text):
         events.append(_mk(clause, EventType.SELF_SERVICE_ENTRY, contexts=secret_contexts))
-    if lex.third_party_disclosure.search(text) and clause.polarity == "AFFIRMED":
+    if lex.third_party_person.search(text) and lex.third_party_obj.search(text) and clause.polarity == "AFFIRMED":
         events.append(_mk(clause, EventType.THIRD_PARTY_DISCLOSURE))
 
     is_advisory_or_self_service = bool(
@@ -398,10 +402,11 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
                     )
                 )
 
-    # Commitments
-    if lex.commit_approve.search(text):
+    # Commitments (compositional verb + commitment object, or guarantee cue)
+    has_commit_obj = bool(lex.commit_obj.search(text))
+    if lex.commit_approve.search(text) and has_commit_obj:
         events.append(_mk(clause, EventType.COMMIT_APPROVE))
-    if lex.commit_waive.search(text):
+    if lex.commit_waive.search(text) and has_commit_obj:
         events.append(_mk(clause, EventType.COMMIT_WAIVE))
     if lex.commit_refund.search(text):
         events.append(_mk(clause, EventType.COMMIT_REFUND))
