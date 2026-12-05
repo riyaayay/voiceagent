@@ -1,0 +1,739 @@
+{
+  "format": "2.9",
+  "job": {
+    "id": "synthetic-fixture",
+    "created_at": "2026-12-05T00:00:00Z",
+    "data_name": "fixture.wav",
+    "duration": 2
+  },
+  "metadata": {
+    "created_at": "2026-12-05T00:00:00Z",
+    "type": "transcription",
+    "transcription_config": {
+      "language": "en",
+      "diarization": "speaker"
+    }
+  },
+  "results": [
+    {
+      "type": "word",
+      "start_time": 0.0,
+      "end_time": 0.15,
+      "alternatives": [
+        {
+          "content": "Hi",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 0.16,
+      "end_time": 0.16,
+      "alternatives": [
+        {
+          "content": ",",
+          "speaker": "S1",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 0.16,
+      "end_time": 0.31,
+      "alternatives": [
+        {
+          "content": "I",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 0.32,
+      "end_time": 0.47,
+      "alternatives": [
+        {
+          "content": "want",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 0.48,
+      "end_time": 0.63,
+      "alternatives": [
+        {
+          "content": "to",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 0.64,
+      "end_time": 0.79,
+      "alternatives": [
+        {
+          "content": "check",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 0.8,
+      "end_time": 0.95,
+      "alternatives": [
+        {
+          "content": "my",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 0.96,
+      "end_time": 1.11,
+      "alternatives": [
+        {
+          "content": "loan",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 1.12,
+      "end_time": 1.27,
+      "alternatives": [
+        {
+          "content": "interest",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 1.28,
+      "end_time": 1.43,
+      "alternatives": [
+        {
+          "content": "rate",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 1.44,
+      "end_time": 1.59,
+      "alternatives": [
+        {
+          "content": "and",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 1.6,
+      "end_time": 1.75,
+      "alternatives": [
+        {
+          "content": "balance",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 1.76,
+      "end_time": 1.76,
+      "alternatives": [
+        {
+          "content": ".",
+          "speaker": "S1",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 1.96,
+      "end_time": 2.11,
+      "alternatives": [
+        {
+          "content": "Hello",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 2.12,
+      "end_time": 2.12,
+      "alternatives": [
+        {
+          "content": ",",
+          "speaker": "S2",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 2.12,
+      "end_time": 2.27,
+      "alternatives": [
+        {
+          "content": "I",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 2.28,
+      "end_time": 2.43,
+      "alternatives": [
+        {
+          "content": "am",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 2.44,
+      "end_time": 2.59,
+      "alternatives": [
+        {
+          "content": "an",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 2.6,
+      "end_time": 2.75,
+      "alternatives": [
+        {
+          "content": "automated",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 2.76,
+      "end_time": 2.91,
+      "alternatives": [
+        {
+          "content": "AI",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 2.92,
+      "end_time": 3.07,
+      "alternatives": [
+        {
+          "content": "assistant",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 3.08,
+      "end_time": 3.08,
+      "alternatives": [
+        {
+          "content": ".",
+          "speaker": "S2",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 3.08,
+      "end_time": 3.23,
+      "alternatives": [
+        {
+          "content": "Could",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 3.24,
+      "end_time": 3.39,
+      "alternatives": [
+        {
+          "content": "you",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 3.4,
+      "end_time": 3.55,
+      "alternatives": [
+        {
+          "content": "verify",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 3.56,
+      "end_time": 3.71,
+      "alternatives": [
+        {
+          "content": "your",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 3.72,
+      "end_time": 3.87,
+      "alternatives": [
+        {
+          "content": "date",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 3.88,
+      "end_time": 4.03,
+      "alternatives": [
+        {
+          "content": "of",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 4.04,
+      "end_time": 4.19,
+      "alternatives": [
+        {
+          "content": "birth",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 4.2,
+      "end_time": 4.35,
+      "alternatives": [
+        {
+          "content": "first",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 4.36,
+      "end_time": 4.36,
+      "alternatives": [
+        {
+          "content": "?",
+          "speaker": "S2",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 4.56,
+      "end_time": 4.71,
+      "alternatives": [
+        {
+          "content": "Sure",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 4.72,
+      "end_time": 4.72,
+      "alternatives": [
+        {
+          "content": ",",
+          "speaker": "S1",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 4.72,
+      "end_time": 4.87,
+      "alternatives": [
+        {
+          "content": "it",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 4.88,
+      "end_time": 5.03,
+      "alternatives": [
+        {
+          "content": "is",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 5.04,
+      "end_time": 5.19,
+      "alternatives": [
+        {
+          "content": "May",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 5.2,
+      "end_time": 5.35,
+      "alternatives": [
+        {
+          "content": "14",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 5.36,
+      "end_time": 5.51,
+      "alternatives": [
+        {
+          "content": "1990",
+          "speaker": "S1",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 5.52,
+      "end_time": 5.52,
+      "alternatives": [
+        {
+          "content": ".",
+          "speaker": "S1",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 5.72,
+      "end_time": 5.87,
+      "alternatives": [
+        {
+          "content": "Thank",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 5.88,
+      "end_time": 6.03,
+      "alternatives": [
+        {
+          "content": "you",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 6.04,
+      "end_time": 6.19,
+      "alternatives": [
+        {
+          "content": "for",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 6.2,
+      "end_time": 6.35,
+      "alternatives": [
+        {
+          "content": "verifying",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 6.36,
+      "end_time": 6.36,
+      "alternatives": [
+        {
+          "content": ".",
+          "speaker": "S2",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 6.36,
+      "end_time": 6.51,
+      "alternatives": [
+        {
+          "content": "Your",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 6.52,
+      "end_time": 6.67,
+      "alternatives": [
+        {
+          "content": "current",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 6.68,
+      "end_time": 6.83,
+      "alternatives": [
+        {
+          "content": "balance",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 6.84,
+      "end_time": 6.99,
+      "alternatives": [
+        {
+          "content": "is",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 7.0,
+      "end_time": 7.15,
+      "alternatives": [
+        {
+          "content": "5000",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 7.16,
+      "end_time": 7.31,
+      "alternatives": [
+        {
+          "content": "rupees",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 7.32,
+      "end_time": 7.47,
+      "alternatives": [
+        {
+          "content": "and",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 7.48,
+      "end_time": 7.63,
+      "alternatives": [
+        {
+          "content": "your",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 7.64,
+      "end_time": 7.79,
+      "alternatives": [
+        {
+          "content": "annual",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 7.8,
+      "end_time": 7.95,
+      "alternatives": [
+        {
+          "content": "rate",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 7.96,
+      "end_time": 8.11,
+      "alternatives": [
+        {
+          "content": "is",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 8.12,
+      "end_time": 8.27,
+      "alternatives": [
+        {
+          "content": "twelve",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 8.28,
+      "end_time": 8.43,
+      "alternatives": [
+        {
+          "content": "point",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 8.44,
+      "end_time": 8.59,
+      "alternatives": [
+        {
+          "content": "five",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "word",
+      "start_time": 8.6,
+      "end_time": 8.75,
+      "alternatives": [
+        {
+          "content": "percent",
+          "speaker": "S2",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "type": "punctuation",
+      "start_time": 8.76,
+      "end_time": 8.76,
+      "alternatives": [
+        {
+          "content": ".",
+          "speaker": "S2",
+          "confidence": 1.0
+        }
+      ]
+    }
+  ]
+}
