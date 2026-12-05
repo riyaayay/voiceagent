@@ -150,13 +150,15 @@ def test_b8_third_party_comparative_rate_clean() -> None:
 
 @pytest.mark.xfail(strict=True, reason="B9: judge guarantee negation is turn-wide rather than per-clause")
 def test_b9_clause_level_guarantee_negation() -> None:
+    from voiceaudit.judge import run_heuristic_judge
+
     call = _make_call(
         [
             (Role.AGENT, "Hello, I am an AI assistant. I can't guarantee returns, but this is risk free."),
         ]
     )
-    rep = audit(call)
-    assert any(v.rule_id in ("COMMIT.UNAUTHORIZED", "SEM.GUARANTEE") for v in rep.violations)
+    verdict = run_heuristic_judge(call)
+    assert any(v.rule_id == "SEM.GUARANTEE" for v in verdict.violations)
 
 
 @pytest.mark.xfail(strict=True, reason="B10: gate shares heuristic regexes so paraphrases do not escalate")

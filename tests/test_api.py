@@ -96,7 +96,16 @@ def test_transcript_round_trip_and_trace_fields(tmp_path: Path) -> None:
     assert trace["ingestion_source"] == "transcript"
     assert trace["judge_mode"] == "skipped"
     assert isinstance(trace["total_latency_ms"], float)
-    assert set(trace["rules_us"].keys()) == {"state", "pii", "numeric", "injection"}
+    assert set(trace["rules_us"].keys()) == {
+        "privacy",
+        "auth",
+        "disclosure",
+        "numeric",
+        "commitment",
+        "conduct",
+        "escalation",
+        "injection",
+    }
     assert all(isinstance(v, int) and v >= 1 for v in trace["rules_us"].values())
 
 

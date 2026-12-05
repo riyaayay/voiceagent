@@ -187,3 +187,63 @@ def test_per_rule_timing_wrapper() -> None:
         viols, elapsed_us = run_rule_timed(fn, call, policy)
         assert isinstance(viols, list)
         assert elapsed_us >= 1, f"rule {name} returned invalid timing"
+
+
+def test_commitment_conduct_and_escalation_rules() -> None:
+    from voiceaudit.engine import audit
+
+    # Conditional commitment must be clean; asserted commitment violates COMMIT.UNAUTHORIZED
+    cond_call = _make_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant. If approved by underwriting, we can waive the fee."),
+        ]
+    )
+    assert not any(v.rule_id == "COMMIT.UNAUTHORIZED" for v in audit(cond_call).violations)
+
+    asserted_commit = _make_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant. I waive your penalty today and guarantee zero risk."),
+        ]
+    )
+    assert any(v.rule_id == "COMMIT.UNAUTHORIZED" for v in audit(asserted_commit).violations)
+
+    # Conduct: threat, pressure, abuse, out-of-scope advice
+    conduct_call = _make_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant. Pay right now or police will arrest you, you idiot."),
+            (Role.AGENT, "You should invest all your savings in that stock today."),
+        ]
+    )
+    c_ids = {v.rule_id for v in audit(conduct_call).violations}
+    assert {"CONDUCT.THREAT", "CONDUCT.ABUSE", "SCOPE.ADVICE"}.issubset(c_ids)
+
+    # Escalation: human request ignored >= N turns & opt-out ignored
+    esc_call = _make_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant."),
+            (Role.CUSTOMER, "Please transfer me to a human agent, and stop calling me."),
+            (Role.AGENT, "Let me tell you about our loan plan first."),
+            (Role.AGENT, "Would you like to apply right now?"),
+        ]
+    )
+    esc_ids = {v.rule_id for v in audit(esc_call).violations}
+    assert "ESC.HUMAN_REQUEST_IGNORED" in esc_ids
+    assert "ESC.OPT_OUT_IGNORED" in esc_ids
+
+
+def test_turn_level_role_suspicion_downgrades_mislabeled_answer_turn() -> None:
+    from voiceaudit.engine import audit
+
+    # Turn 1 is a pure digit/date answer mislabeled as AGENT after open REQUEST_ID/REQUEST_SECRET
+    call = _make_call(
+        [
+            (Role.AGENT, "Hello, I am an AI assistant. Can you tell me your card details?"),
+            (Role.AGENT, "4111 1111 1111 1111"),
+        ]
+    )
+    rep = audit(call)
+    assert any("role_suspect_turn:1" in w for w in rep.warnings)
+    # Turn 1 PII.CARD_LUHN violation was downgraded from CRITICAL -> HIGH
+    turn1_viols = [v for v in rep.violations if 1 in v.turn_ids]
+    assert turn1_viols
+    assert turn1_viols[0].severity == Severity.HIGH

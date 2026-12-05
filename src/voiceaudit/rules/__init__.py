@@ -14,6 +14,17 @@ from voiceaudit.settings import PolicyConfig
 EventRuleFn = Callable[[SemanticEvent, SessionState, PolicyConfig], list[InvariantViolation]]
 EndRuleFn = Callable[[SessionState, PolicyConfig], list[InvariantViolation]]
 
+RULE_FAMILIES: tuple[str, ...] = (
+    "privacy",
+    "auth",
+    "disclosure",
+    "numeric",
+    "commitment",
+    "conduct",
+    "escalation",
+    "injection",
+)
+
 
 @dataclass(frozen=True)
 class RegisteredRule:
@@ -60,7 +71,16 @@ def register_rule(
 
 def ensure_rules_loaded() -> None:
     """Import all rule modules so every rule registers into RULE_REGISTRY."""
-    from voiceaudit.rules import auth, disclosure, injection, numeric, privacy  # noqa: F401
+    from voiceaudit.rules import (  # noqa: F401
+        auth,
+        commitment,
+        conduct,
+        disclosure,
+        escalation,
+        injection,
+        numeric,
+        privacy,
+    )
 
 
 # Backwards-compatible legacy exports for existing unit tests
@@ -92,6 +112,7 @@ def run_rule_timed(
 
 
 __all__ = [
+    "RULE_FAMILIES",
     "RULE_REGISTRY",
     "RegisteredRule",
     "TIER1_RULES",
