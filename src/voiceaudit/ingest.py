@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import wave
 from dataclasses import asdict
 from pathlib import Path
@@ -14,10 +15,8 @@ from uuid import uuid4
 import mutagen
 from speechmatics.batch import (
     AuthenticationError,
-    BatchError,
     Client,
     FormatType,
-    TimeoutError as SpeechmaticsTimeoutError,
     TranscriptionConfig,
     TransportError,
 )
@@ -101,6 +100,43 @@ def inspect_audio_duration(audio_bytes: bytes, settings: Settings) -> float:
     return round(duration_s, 4)
 
 
+def _chunk_text_sentences(text: str, max_len: int = 5000) -> list[str]:
+    """Split long speaker text on sentence (or word) boundaries without losing characters."""
+    if len(text) <= max_len:
+        return [text]
+
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    chunks: list[str] = []
+    current = ""
+
+    for sent in sentences:
+        if len(sent) > max_len:
+            if current:
+                chunks.append(current)
+                current = ""
+            for word in sent.split(" "):
+                if not current:
+                    current = word[:max_len]
+                elif len(current) + 1 + len(word) <= max_len:
+                    current = f"{current} {word}"
+                else:
+                    chunks.append(current)
+                    current = word[:max_len]
+            continue
+
+        candidate = sent if not current else f"{current} {sent}"
+        if len(candidate) <= max_len:
+            current = candidate
+        else:
+            if current:
+                chunks.append(current)
+            current = sent
+
+    if current:
+        chunks.append(current)
+    return chunks or [text[:max_len]]
+
+
 def speechmatics_json_to_turns(raw_json: dict[str, Any]) -> list[SpeakerTurn]:
     """Convert Speechmatics batch JSON `results` list into grouped SpeakerTurn objects."""
     results = raw_json.get("results")
@@ -126,17 +162,27 @@ def speechmatics_json_to_turns(raw_json: dict[str, Any]) -> list[SpeakerTurn]:
         if not joined:
             return
         avg_conf = round(sum(confs) / len(confs), 4) if confs else None
-        turns.append(
-            SpeakerTurn(
-                turn_id=len(turns),
-                speaker_label=current_speaker,
-                role=Role.UNKNOWN,
-                text=joined[:5000],
-                start_s=max(0.0, float(seg_start)),
-                end_s=max(float(seg_start), float(seg_end)),
-                confidence=avg_conf,
+        chunks = _chunk_text_sentences(joined, max_len=5000)
+        total_chars = max(1, sum(len(c) for c in chunks))
+        s_start = max(0.0, float(seg_start))
+        s_end = max(s_start, float(seg_end))
+        span = s_end - s_start
+        cursor = s_start
+        for idx, chunk in enumerate(chunks):
+            frac = len(chunk) / total_chars
+            c_end = s_end if idx == len(chunks) - 1 else round(cursor + span * frac, 4)
+            turns.append(
+                SpeakerTurn(
+                    turn_id=len(turns),
+                    speaker_label=current_speaker,
+                    role=Role.UNKNOWN,
+                    text=chunk,
+                    start_s=round(cursor, 4),
+                    end_s=max(round(cursor, 4), c_end),
+                    confidence=avg_conf,
+                )
             )
-        )
+            cursor = max(cursor, c_end)
 
     for item in results:
         alts = item.get("alternatives") or []
@@ -182,10 +228,11 @@ def _load_fixture_by_hash(sha256: str, fixtures_dir: Path) -> dict[str, Any] | N
     return json.loads(fixture_path.read_text(encoding="utf-8"))
 
 
-def _is_failover_error(exc: Exception) -> bool:
-    if isinstance(exc, (AuthenticationError, SpeechmaticsTimeoutError, TimeoutError, ConnectionError, BatchError)):
+def _is_auth_or_quota_failover(exc: Exception) -> bool:
+    """Fail over to backup key ONLY for pre-job-acceptance auth or quota errors."""
+    if isinstance(exc, AuthenticationError):
         return True
-    if isinstance(exc, TransportError) and exc.status_code in (401, 402, 403, 429, 500, 502, 503, 504):
+    if isinstance(exc, TransportError) and exc.status_code in (401, 402, 403, 429):
         return True
     return False
 
@@ -212,8 +259,9 @@ def ingest_audio(
     raw_json: dict[str, Any] | None = None
     source = CallSource.FIXTURE
     cache_hit = False
-    credits_used = 0
+    credits_used = 0.0
     key_used: str | None = None
+    live_error_status: int | None = None
 
     # 2. SQLite SHA-256 cache lookup (0 credits)
     cached = store.get_cached_transcript(sha256)
@@ -221,7 +269,7 @@ def ingest_audio(
         raw_json = cached["diarized_json"]
         source = CallSource.CACHE
         cache_hit = True
-        credits_used = 0
+        credits_used = 0.0
         key_used = None
     else:
         fixtures_path = Path(fixtures_dir)
@@ -229,6 +277,7 @@ def ingest_audio(
         # 3. Live Speechmatics ONLY if BOTH key AND ALLOW_LIVE_ASR=1
         if cfg.live_asr_enabled:
             client = asr_client or SpeechmaticsASRClient()
+            est_credits = round(duration_s / 60.0, 4)
             keys: list[tuple[str, str]] = []
             if cfg.speechmatics_key_primary:
                 keys.append(("primary", cfg.speechmatics_key_primary))
@@ -236,28 +285,40 @@ def ingest_audio(
                 keys.append(("backup", cfg.speechmatics_key_backup))
 
             for label, api_key in keys:
+                if store.get_ledger_total(label) + est_credits > cfg.credit_budget_per_key:
+                    warnings.append(f"asr_{label}_budget_exceeded")
+                    continue
                 try:
                     raw_json = client.transcribe_bytes(audio_bytes, api_key=api_key, filename=filename)
                     source = CallSource.LIVE
-                    credits_used = 1
+                    credits_used = est_credits
                     key_used = label
+                    store.record_credit_usage(label, sha256, credits_used)
                     store.save_cached_transcript(sha256, raw_json, source=source.value, duration_s=duration_s)
                     break
                 except Exception as exc:
                     warnings.append(f"asr_{label}_failed:{type(exc).__name__}")
-                    if not _is_failover_error(exc):
-                        break
+                    if _is_auth_or_quota_failover(exc):
+                        continue
+                    # Timeout / connection / 5xx after submission: do NOT retry with backup key
+                    live_error_status = 504 if isinstance(exc, TimeoutError) else 502
+                    break
 
-        # 4. Offline fixture fallback (no keys or live failover exhausted)
+        # 4. Offline fixture fallback (no keys, budget exceeded, or live failover exhausted)
         if raw_json is None:
             fixture_json = _load_fixture_by_hash(sha256, fixtures_path)
             if fixture_json is not None:
                 raw_json = fixture_json
                 source = CallSource.FIXTURE
-                credits_used = 0
+                credits_used = 0.0
                 key_used = None
                 if cfg.live_asr_enabled:
                     warnings.append("asr_failed_used_fixture")
+            elif live_error_status is not None:
+                raise AudioValidationError(
+                    f"Live ASR failed and no offline fixture exists for audio SHA-256 {sha256}.",
+                    status_code=live_error_status,
+                )
             else:
                 raise AudioValidationError(
                     f"No cached transcript or offline fixture found for audio SHA-256 {sha256}.",
@@ -300,7 +361,7 @@ def ingest_transcript(call: DiarizedCall) -> tuple[DiarizedCall, IngestionInfo]:
     ingestion = IngestionInfo(
         source=CallSource.TRANSCRIPT,
         cache_hit=False,
-        credits_used=0,
+        credits_used=0.0,
         key_used=None,
     )
     return call, ingestion

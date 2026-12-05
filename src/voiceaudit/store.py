@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from voiceaudit.models import AuditReport
+from voiceaudit.redact import redact_evidence, redact_text
 
 
 class AuditStore:
@@ -50,6 +51,17 @@ class AuditStore:
                         status TEXT NOT NULL,
                         risk_score REAL NOT NULL,
                         report_json TEXT NOT NULL,
+                        created_at TEXT NOT NULL
+                    )
+                    """
+                )
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS credit_ledger (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        key_label TEXT NOT NULL,
+                        audio_sha256 TEXT NOT NULL,
+                        credits_used REAL NOT NULL,
                         created_at TEXT NOT NULL
                     )
                     """
@@ -96,9 +108,45 @@ class AuditStore:
         finally:
             conn.close()
 
+    def get_ledger_total(self, key_label: str) -> float:
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT COALESCE(SUM(credits_used), 0.0) AS total FROM credit_ledger WHERE key_label = ?",
+                (key_label,),
+            ).fetchone()
+            return float(row["total"]) if row is not None else 0.0
+        finally:
+            conn.close()
+
+    def record_credit_usage(self, key_label: str, audio_sha256: str, credits_used: float) -> None:
+        now = datetime.now(timezone.utc).isoformat()
+        conn = self._connect()
+        try:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO credit_ledger (key_label, audio_sha256, credits_used, created_at)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (key_label, audio_sha256.lower(), float(credits_used), now),
+                )
+        finally:
+            conn.close()
+
     def save_report(self, report: AuditReport) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        payload = report.model_dump_json()
+        sanitized_violations = [
+            v.model_copy(
+                update={
+                    "evidence": redact_evidence(v.evidence),
+                    "explanation": redact_text(v.explanation),
+                }
+            )
+            for v in report.violations
+        ]
+        safe_report = report.model_copy(update={"violations": sanitized_violations})
+        payload = safe_report.model_dump_json()
         conn = self._connect()
         try:
             with conn:
@@ -108,10 +156,10 @@ class AuditStore:
                     VALUES (?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        report.report_id,
-                        report.call_id,
-                        report.status.value,
-                        float(report.risk_score),
+                        safe_report.report_id,
+                        safe_report.call_id,
+                        safe_report.status.value,
+                        float(safe_report.risk_score),
                         payload,
                         now,
                     ),

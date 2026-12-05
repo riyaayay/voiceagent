@@ -16,7 +16,7 @@ from voiceaudit.models import (
     Severity,
     SpeakerTurn,
 )
-from voiceaudit.rules.pii import mask_digits
+from voiceaudit.redact import redact_text
 from voiceaudit.settings import PolicyConfig, Settings
 
 _GUARANTEE_RE = re.compile(
@@ -74,7 +74,7 @@ def has_risk_topic_cues(call: DiarizedCall) -> bool:
 
 
 def _mask_pii_for_llm(text: str) -> str:
-    return _DIGIT_MASK_RE.sub(lambda m: mask_digits(m.group(0)), text)
+    return redact_text(text)
 
 
 def _select_relevant_window(call: DiarizedCall, max_turns: int = 12) -> list[SpeakerTurn]:

@@ -204,7 +204,7 @@ class IngestionInfo(BaseModel):
 
     source: CallSource
     cache_hit: bool = False
-    credits_used: int = Field(default=0, ge=0)
+    credits_used: float = Field(default=0.0, ge=0.0)
     key_used: str | None = None
 
 

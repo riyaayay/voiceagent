@@ -118,7 +118,7 @@ def test_second_upload_cache_hit_costs_zero_credits(tmp_path: Path) -> None:
     call1, ing1, _ = ingest_audio(wav, store=store, settings=settings, asr_client=client, fixtures_dir=tmp_path)
     assert ing1.source == CallSource.LIVE
     assert ing1.cache_hit is False
-    assert ing1.credits_used == 1
+    assert ing1.credits_used == pytest.approx(round(2.0 / 60.0, 4), abs=1e-4)
     assert ing1.key_used == "primary"
     assert len(client.calls) == 1
 
@@ -164,7 +164,7 @@ def test_primary_fails_then_backup_used_then_fixture_fallback(tmp_path: Path) ->
     assert client_bk.calls == ["pk-1", "bk-2"]
     assert ing_bk.source == CallSource.LIVE
     assert ing_bk.key_used == "backup"
-    assert ing_bk.credits_used == 1
+    assert ing_bk.credits_used == pytest.approx(round(1.5 / 60.0, 4), abs=1e-4)
     assert any("asr_primary_failed" in w for w in warns_bk)
 
     # Both primary and backup fail -> fresh store -> falls back to bundled fixture

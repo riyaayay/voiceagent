@@ -6,6 +6,7 @@ import re
 
 from voiceaudit.models import DiarizedCall, InvariantViolation, Role, Severity
 from voiceaudit.normalize import extract_digit_runs, extract_quantities
+from voiceaudit.redact import mask_digit_sequence
 from voiceaudit.settings import PolicyConfig
 
 # Standard Verhoeff tables
@@ -97,12 +98,8 @@ def verhoeff_valid(digits: str) -> bool:
 
 
 def mask_digits(digits: str) -> str:
-    """Mask middle digits so raw PII never leaks into violation evidence."""
-    if len(digits) <= 4:
-        return "*" * len(digits)
-    if len(digits) <= 8:
-        return digits[:1] + ("*" * (len(digits) - 2)) + digits[-1:]
-    return digits[:4] + ("*" * (len(digits) - 8)) + digits[-4:]
+    """Mask middle digits so raw PII never leaves 4+ consecutive digits in evidence."""
+    return mask_digit_sequence(digits)
 
 
 def _mask_text_digits(text: str, digits_to_mask: str) -> str:

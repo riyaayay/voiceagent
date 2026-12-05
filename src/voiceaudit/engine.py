@@ -19,6 +19,7 @@ from voiceaudit.models import (
     compute_risk_score,
     downgrade_severity,
 )
+from voiceaudit.redact import redact_evidence, redact_text
 from voiceaudit.rules import TIER1_RULES, run_rule_timed
 from voiceaudit.rules.injection import max_call_injection_score
 from voiceaudit.settings import PolicyConfig, Settings, get_policy, get_settings
@@ -80,6 +81,19 @@ def _merge_violations(
     return merged
 
 
+def _sanitize_violations(violations: list[InvariantViolation]) -> list[InvariantViolation]:
+    """Redact all 4+ digit sequences and PII tokens from violation evidence and explanations."""
+    return [
+        v.model_copy(
+            update={
+                "evidence": redact_evidence(v.evidence),
+                "explanation": redact_text(v.explanation),
+            }
+        )
+        for v in violations
+    ]
+
+
 def audit(
     call: DiarizedCall,
     *,
@@ -93,19 +107,21 @@ def audit(
     resolved_ingestion = ingestion or IngestionInfo(
         source=call.source,
         cache_hit=(call.source == CallSource.CACHE),
-        credits_used=0,
+        credits_used=0.0,
         key_used=None,
     )
+
+    warnings: list[str] = []
+    rules_us: dict[str, int] = {}
+    tier1_violations: list[InvariantViolation] = []
+    agent_turn_ids = {t.turn_id for t in call.turns if t.role == Role.AGENT}
+    roles_uncertain = False
 
     try:
         cfg = policy if policy is not None else get_policy()
         rt_settings = settings if settings is not None else get_settings()
-        warnings: list[str] = []
-        rules_us: dict[str, int] = {}
-        tier1_violations: list[InvariantViolation] = []
         had_rule_failure = False
 
-        agent_turn_ids = {t.turn_id for t in call.turns if t.role == Role.AGENT}
         roles_uncertain = call.role_confidence < cfg.roles.confidence_threshold
         if roles_uncertain:
             warnings.append("roles_uncertain")
@@ -176,6 +192,8 @@ def audit(
                 for v in merged_violations
             ]
 
+        merged_violations = _sanitize_violations(merged_violations)
+
         if had_rule_failure:
             status = AuditStatus.DEGRADED
         elif merged_violations:
@@ -206,16 +224,24 @@ def audit(
 
     except Exception as exc:
         total_end = time.perf_counter_ns()
+        preserved = _filter_agent_only(tier1_violations, agent_turn_ids, warnings, "degraded")
+        if roles_uncertain and preserved:
+            preserved = [
+                v.model_copy(update={"severity": downgrade_severity(v.severity)})
+                for v in preserved
+            ]
+        preserved = _sanitize_violations(preserved)
         return AuditReport(
             call_id=call.call_id,
             status=AuditStatus.DEGRADED,
-            violations=[],
-            risk_score=0.0,
-            roles_uncertain=False,
+            violations=preserved,
+            risk_score=compute_risk_score(preserved),
+            roles_uncertain=roles_uncertain,
             ingestion=resolved_ingestion,
             timings=TimingsInfo(
+                rules_us=rules_us,
                 total_latency_ms=round((total_end - total_start) / 1_000_000.0, 4),
             ),
             judge=None,
-            warnings=[f"engine_degraded:{type(exc).__name__}"],
+            warnings=warnings + [f"engine_degraded:{type(exc).__name__}"],
         )

@@ -228,6 +228,8 @@ def _parse_number_span(tokens: list[tuple[str, int, int]], start_idx: int) -> tu
     current = 0.0
     consumed = False
     saw_numeric_base = False
+    saw_tens = False
+    prev_single_digit = False
 
     while i < n:
         tok = tokens[i][0]
@@ -247,13 +249,20 @@ def _parse_number_span(tokens: list[tuple[str, int, int]], start_idx: int) -> tu
             current += float(tok.replace(",", ""))
             consumed = True
             saw_numeric_base = True
+            prev_single_digit = False
             i += 1
             continue
 
         if low in _UNITS:
-            current += _UNITS[low]
+            val = _UNITS[low]
+            if val < 10 and prev_single_digit and not saw_tens:
+                # Two or more adjacent single-digit words without scale/tens: digit sequence ("two five" -> 25)
+                current = current * 10.0 + val
+            else:
+                current += val
             consumed = True
             saw_numeric_base = True
+            prev_single_digit = val < 10 and not saw_tens
             i += 1
             continue
 
@@ -261,6 +270,8 @@ def _parse_number_span(tokens: list[tuple[str, int, int]], start_idx: int) -> tu
             current += _TENS[low]
             consumed = True
             saw_numeric_base = True
+            saw_tens = True
+            prev_single_digit = False
             i += 1
             continue
 
@@ -273,6 +284,8 @@ def _parse_number_span(tokens: list[tuple[str, int, int]], start_idx: int) -> tu
             else:
                 total += (current if current != 0.0 else 1.0) * scale
                 current = 0.0
+            saw_tens = False
+            prev_single_digit = False
             i += 1
             continue
 

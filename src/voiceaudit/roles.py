@@ -29,7 +29,13 @@ _CUSTOMER_CUE_RE = re.compile(
 )
 
 
-def _score_speaker_turns(turns: list[SpeakerTurn], first_speaker: str) -> dict[str, float]:
+_NEUTRAL_OPENER_RE = re.compile(
+    r"^\s*(?:hello|hi|hey|yes|yeah|yep|okay|ok|uh|um|sorry|pardon)[?.!\s]*$",
+    re.IGNORECASE,
+)
+
+
+def _score_speaker_turns(turns: list[SpeakerTurn]) -> dict[str, float]:
     by_label: dict[str, list[SpeakerTurn]] = {}
     for t in turns:
         if t.speaker_label.upper() in ("UU", "UNKNOWN"):
@@ -39,17 +45,28 @@ def _score_speaker_turns(turns: list[SpeakerTurn], first_speaker: str) -> dict[s
     scores: dict[str, float] = {}
     for label, label_turns in by_label.items():
         n = len(label_turns)
-        greeting_ratio = sum(1 for t in label_turns if _GREETING_INTRO_RE.search(t.text)) / n
+        greeting_ratio = (
+            sum(
+                1
+                for t in label_turns
+                if not _NEUTRAL_OPENER_RE.match(t.text) and _GREETING_INTRO_RE.search(t.text)
+            )
+            / n
+        )
         id_req_ratio = sum(1 for t in label_turns if _IDENTITY_REQ_RE.search(t.text)) / n
-        question_ratio = sum(
-            1 for t in label_turns if t.text.strip().endswith("?") or _SERVICE_OFFER_RE.search(t.text)
-        ) / n
+        question_ratio = (
+            sum(
+                1
+                for t in label_turns
+                if not _NEUTRAL_OPENER_RE.match(t.text)
+                and (t.text.strip().endswith("?") or _SERVICE_OFFER_RE.search(t.text))
+            )
+            / n
+        )
         customer_ratio = sum(1 for t in label_turns if _CUSTOMER_CUE_RE.search(t.text)) / n
-        first_bonus = 0.10 if label == first_speaker else 0.0
 
         raw = (
-            first_bonus
-            + 0.45 * greeting_ratio
+            0.45 * greeting_ratio
             + 0.45 * id_req_ratio
             + 0.25 * question_ratio
             - 0.25 * customer_ratio
@@ -86,7 +103,7 @@ def map_roles(
         ]
         return mapped, 1.0
 
-    scores = _score_speaker_turns(turns, turns[0].speaker_label)
+    scores = _score_speaker_turns(turns)
     if not scores:
         return [t.model_copy(update={"role": Role.UNKNOWN}) for t in turns], 0.0
 

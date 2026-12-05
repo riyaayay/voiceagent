@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     speechmatics_key_primary: str | None = None
     speechmatics_key_backup: str | None = None
     allow_live_asr: bool = False
+    credit_budget_per_key: float = Field(default=20.0, ge=0.0)
     max_audio_seconds: int = Field(default=300, ge=1, le=300)
     max_audio_bytes: int = Field(default=52_428_800, ge=1)
 

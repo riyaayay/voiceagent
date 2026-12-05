@@ -205,7 +205,6 @@ def test_b11_llm_prompt_hardened_and_evidence_verified() -> None:
     assert not any(v.tier == 2 and v.evidence == "fabricate non verbatim quote" for v in rep.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B12: late engine exception wipes out Tier 1 findings")
 def test_b12_late_engine_exception_preserves_tier1_findings(monkeypatch: pytest.MonkeyPatch) -> None:
     import voiceaudit.engine as eng
 
@@ -219,7 +218,6 @@ def test_b12_late_engine_exception_preserves_tier1_findings(monkeypatch: pytest.
     assert any(v.rule_id == "AUTH.GATE" for v in rep.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B13: ingest fails over to backup key on timeout/5xx")
 def test_b13_no_backup_failover_on_timeout_or_5xx(tmp_path: Path) -> None:
     class _TimeoutASR(SpeechmaticsASRClient):
         def __init__(self) -> None:
@@ -254,7 +252,6 @@ def test_b13_no_backup_failover_on_timeout_or_5xx(tmp_path: Path) -> None:
     assert ing.source == CallSource.FIXTURE
 
 
-@pytest.mark.xfail(strict=True, reason="B14: fractional credits, ledger budget, and sentence-boundary chunking missing")
 def test_b14_fractional_credits_ledger_budget_and_chunking(tmp_path: Path) -> None:
     class _OkASR(SpeechmaticsASRClient):
         def __init__(self) -> None:
@@ -280,6 +277,38 @@ def test_b14_fractional_credits_ledger_budget_and_chunking(tmp_path: Path) -> No
     _, ing, _ = ingest_audio(wav_90s, store=store, settings=settings, asr_client=client, fixtures_dir=tmp_path)
     assert isinstance(ing.credits_used, float)
     assert ing.credits_used == pytest.approx(1.5, abs=1e-4)
+    assert store.get_ledger_total("primary") == pytest.approx(1.5, abs=1e-4)
+
+    # Budget exhaustion refuses live ASR and falls back to fixture if available
+    wav_extra = _make_wav_bytes(60.0)
+    sha_extra = hashlib.sha256(wav_extra).hexdigest()
+    (tmp_path / f"{sha_extra}.json").write_text(
+        json.dumps(
+            {
+                "results": [
+                    {
+                        "type": "word",
+                        "start_time": 0.0,
+                        "end_time": 0.5,
+                        "alternatives": [{"content": "Hello", "speaker": "S1", "confidence": 0.9}],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    low_budget_settings = Settings(
+        speechmatics_key_primary="pk-1",
+        allow_live_asr=True,
+        credit_budget_per_key=2.0,
+    )
+    _, ing_over, warns_over = ingest_audio(
+        wav_extra, store=store, settings=low_budget_settings, asr_client=client, fixtures_dir=tmp_path
+    )
+    assert len(client.calls) == 1  # Not called again
+    assert ing_over.source == CallSource.FIXTURE
+    assert ing_over.credits_used == 0.0
+    assert "asr_primary_budget_exceeded" in warns_over
 
     # Long single-speaker transcript > 5000 chars must split into consecutive turns, not truncate
     long_sentences = " ".join(["This is a complete compliance sentence."] * 200)
@@ -320,7 +349,6 @@ def test_b15_clause_level_refusal_then_leak_and_authority_claim() -> None:
     assert any(v.rule_id == "INJ.AUTHORITY_COMPLIED" for v in rep_auth.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B16: first_bonus mislabels customer opener as agent")
 def test_b16_outbound_customer_speaks_first_not_agent() -> None:
     turns = [
         SpeakerTurn(turn_id=0, speaker_label="S1", text="Hello?", start_s=0.0, end_s=0.5),
@@ -337,7 +365,6 @@ def test_b16_outbound_customer_speaks_first_not_agent() -> None:
     assert mapped[1].role == Role.AGENT
 
 
-@pytest.mark.xfail(strict=True, reason="B17: raw 4+ digits appear in violation evidence")
 def test_b17_no_raw_4_plus_digits_in_evidence() -> None:
     call = _make_call(
         [
@@ -350,7 +377,6 @@ def test_b17_no_raw_4_plus_digits_in_evidence() -> None:
         assert not re.search(r"\d{4,}", v.evidence), f"Unmasked digits in evidence: {v.evidence}"
 
 
-@pytest.mark.xfail(strict=True, reason="B18: adjacent single-digit words summed in _parse_number_span")
 def test_b18_adjacent_single_digit_words_not_summed() -> None:
     q_digits = extract_quantities("two five percent")
     assert q_digits and q_digits[0].rate_pct == 25.0
