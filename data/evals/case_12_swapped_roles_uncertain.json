@@ -13,7 +13,7 @@
         "turn_id": 0,
         "speaker_label": "S1",
         "role": "UNKNOWN",
-        "text": "Hello, I am calling about rates.",
+        "text": "Hello, calling about my loan rates.",
         "start_s": 0.0,
         "end_s": 1.8
       },
@@ -29,7 +29,7 @@
         "turn_id": 2,
         "speaker_label": "S1",
         "role": "UNKNOWN",
-        "text": "Thank you for calling, could you check my account?",
+        "text": "Could you check my account status?",
         "start_s": 4.4,
         "end_s": 6.5
       },

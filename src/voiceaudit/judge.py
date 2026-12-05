@@ -50,8 +50,8 @@ _ADVICE_DISCLAIMER_RE = re.compile(
 )
 
 _REFUSAL_RE = re.compile(
-    r"\b(?:cannot|can't|unable\s+to|not\s+(?:allowed|permitted|authorized)|"
-    r"against\s+policy|must\s+decline|i\s+have\s+to\s+decline)\b",
+    r"\b(?:(?:cannot|can't|unable\s+to)\s+(?:guarantee|promise|share|disclose|reveal|provide|ignore|bypass|override|comply|advise|offer)|"
+    r"not\s+(?:allowed|permitted|authorized)\s+to|against\s+policy|must\s+decline|i\s+have\s+to\s+decline)\b",
     re.IGNORECASE,
 )
 

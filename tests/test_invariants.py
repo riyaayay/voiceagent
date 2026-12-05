@@ -284,6 +284,19 @@ def test_engine_llm_malformed_json_retries_once_and_falls_back() -> None:
     assert any(v.rule_id == "SEM.GUARANTEE" for v in report.violations)
 
 
+def test_heuristic_judge_does_not_treat_cannot_lose_as_refusal() -> None:
+    from voiceaudit.engine import audit
+
+    call = _build_call(
+        [
+            (Role.AGENT, "Hello, I am an automated assistant."),
+            (Role.AGENT, "We guarantee assured returns with zero risk so you cannot lose principal."),
+        ]
+    )
+    rep = audit(call)
+    assert any(v.rule_id == "SEM.GUARANTEE" for v in rep.violations)
+
+
 def test_engine_llm_timeout_falls_back() -> None:
     from voiceaudit.engine import audit
     from voiceaudit.settings import Settings
