@@ -22,6 +22,8 @@ from voiceaudit.models import DiarizedCall  # noqa: E402
 from voiceaudit.rules import ensure_rules_loaded  # noqa: E402
 from voiceaudit.settings import PolicyConfig, Settings, load_policy  # noqa: E402
 
+BENCH_CALLS = int(os.getenv("BENCH_CALLS", "15000"))
+
 
 def _percentile(values: list[float], pct: float) -> float:
     if not values:
@@ -70,13 +72,15 @@ def _worker_replay_chunk(args: tuple[list[dict[str, Any]], int, str]) -> tuple[i
 
 
 def run_benchmark(
-    total_calls: int = 100_000,
+    total_calls: int | None = None,
     evals_dir: str | Path = _ROOT / "data" / "evals",
     policy_path: str | Path = _ROOT / "policy.toml",
     *,
     verbose: bool = True,
 ) -> dict[str, Any]:
     """Measure real single-process and ProcessPoolExecutor throughput over total_calls."""
+    if total_calls is None:
+        total_calls = int(os.getenv("BENCH_CALLS", str(BENCH_CALLS)))
     evals_p = Path(evals_dir)
     policy_p = Path(policy_path)
     calls = _load_replay_corpus(evals_p)
@@ -168,4 +172,4 @@ def run_benchmark(
 
 
 if __name__ == "__main__":
-    run_benchmark(verbose=True)
+    run_benchmark(total_calls=BENCH_CALLS, verbose=True)

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from email.parser import BytesParser
 from email.policy import default as email_default_policy
+import json
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from voiceaudit.engine import audit
 from voiceaudit.ingest import (
@@ -130,12 +132,36 @@ def create_app(
         call_id = request.query_params.get("call_id") or None
         return raw_body, filename, agent_label, call_id
 
+    async def _extract_transcript_payload(request: Request) -> DiarizedCall:
+        raw_body = await request.body()
+        if not raw_body or not raw_body.strip():
+            raise RequestValidationError([{"loc": ("body",), "msg": "Empty request body", "type": "value_error"}])
+        try:
+            text_body = raw_body.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise RequestValidationError([{"loc": ("body",), "msg": str(exc), "type": "value_error"}]) from exc
+
+        content_type = request.headers.get("content-type", "").lower()
+        stripped = text_body.lstrip()
+        if "application/json" in content_type or stripped.startswith(("{", "[", '"')):
+            try:
+                parsed: object = json.loads(text_body)
+            except json.JSONDecodeError as exc:
+                raise RequestValidationError([{"loc": ("body",), "msg": str(exc), "type": "json_invalid"}]) from exc
+        else:
+            parsed = text_body
+
+        try:
+            return DiarizedCall.model_validate(parsed)
+        except ValidationError as exc:
+            raise RequestValidationError(exc.errors()) from exc
+
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
     @app.post("/api/v1/audit/transcript", response_model=AuditReport)
-    def audit_transcript_endpoint(call: DiarizedCall) -> AuditReport:
+    def audit_transcript_endpoint(call: DiarizedCall = Depends(_extract_transcript_payload)) -> AuditReport:
         norm_call, ingestion = ingest_transcript(call)
         report = audit(
             norm_call,

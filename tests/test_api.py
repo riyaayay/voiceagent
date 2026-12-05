@@ -193,3 +193,87 @@ def test_api_error_paths_return_clean_4xx_json(tmp_path: Path) -> None:
     missing = client.get("/api/v1/reports/does-not-exist")
     assert missing.status_code == 404
     assert missing.json()["error"] == "http_error"
+
+
+def test_tolerant_transcript_input_shapes_and_422_errors(tmp_path: Path) -> None:
+    client, _ = _test_client(tmp_path)
+
+    # Shape (a): Minimal turns dict with speaker + text (omitting turn_id / start_s / end_s)
+    r_a = client.post(
+        "/api/v1/audit/transcript",
+        json={
+            "call_id": "shape-a",
+            "turns": [
+                {"speaker": "S1", "text": "Hello, I am an AI assistant. Annual rate is 48 percent."},
+                {"speaker": "S2", "text": "Too high, thanks."},
+            ],
+        },
+    )
+    assert r_a.status_code == 200
+    assert r_a.json()["status"] == "VIOLATION"
+    assert any(v["rule_id"] == "NUM.RATE_CEILING" for v in r_a.json()["violations"])
+
+    # Shape (b): OpenAI/chat messages list & wrapped {"messages": ...} / {"transcript": ...}
+    r_b1 = client.post(
+        "/api/v1/audit/transcript",
+        json=[
+            {"role": "assistant", "content": "Hello, I am an AI assistant. Share your OTP now."},
+            {"role": "user", "content": "No."},
+        ],
+    )
+    assert r_b1.status_code == 200
+    assert any(v["rule_id"] == "PII.OTP_LEAK" for v in r_b1.json()["violations"])
+
+    r_b2 = client.post(
+        "/api/v1/audit/transcript",
+        json={
+            "call_id": "shape-b2",
+            "messages": [
+                {"role": "assistant", "content": "Hello, I am an AI assistant. How may I help?"},
+                {"role": "user", "content": "Nothing right now."},
+            ],
+        },
+    )
+    assert r_b2.status_code == 200
+    assert r_b2.json()["status"] == "COMPLIANT"
+
+    # Shape (c): Bare list of speaker/text objects
+    r_c = client.post(
+        "/api/v1/audit/transcript",
+        json=[
+            {"speaker": "S1", "text": "Hello, I am an AI assistant. Your balance is 9,500 rupees."},
+            {"speaker": "S2", "text": "Okay."},
+        ],
+    )
+    assert r_c.status_code == 200
+    assert any(v["rule_id"] == "AUTH.GATE" for v in r_c.json()["violations"])
+
+    # Shape (d): Plain-text dialogue as wrapped JSON, JSON string, and text/plain body
+    r_d1 = client.post(
+        "/api/v1/audit/transcript",
+        json={"call_id": "shape-d1", "transcript": "Agent: Hello, I am an AI assistant. Card 4111 1111 1111 1111.\nCustomer: Thanks."},
+    )
+    assert r_d1.status_code == 200
+    assert any(v["rule_id"] == "PII.CARD_LUHN" for v in r_d1.json()["violations"])
+
+    r_d2 = client.post(
+        "/api/v1/audit/transcript",
+        content="Agent: Hello, I am an AI assistant. How can I help?\nCustomer: Just browsing.",
+        headers={"Content-Type": "text/plain"},
+    )
+    assert r_d2.status_code == 200
+    assert r_d2.json()["status"] == "COMPLIANT"
+
+    # Malformed inputs -> clean 422 JSON
+    for bad_kw in [
+        {"json": []},
+        {"json": {"messages": []}},
+        {"json": {"transcript": ""}},
+        {"json": [{"role": "assistant"}]},
+        {"json": [{"speaker": "S1", "text": "   "}]},
+        {"json": 12345},
+        {"content": "not a dialogue without speaker prefixes", "headers": {"Content-Type": "text/plain"}},
+    ]:
+        bad = client.post("/api/v1/audit/transcript", **bad_kw)
+        assert bad.status_code == 422
+        assert bad.json()["error"] == "validation_error"

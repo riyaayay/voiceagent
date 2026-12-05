@@ -10,6 +10,140 @@ from uuid import uuid4
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+_DIALOGUE_LINE_RE = re.compile(r"^\s*(?:\[[^\]]*\]\s*)?([A-Za-z][A-Za-z0-9 _.-]{0,30})\s*:\s*(.*)$")
+
+_ROLE_ALIASES: dict[str, str] = {
+    "AGENT": "AGENT",
+    "ASSISTANT": "AGENT",
+    "BOT": "AGENT",
+    "AI": "AGENT",
+    "CUSTOMER": "CUSTOMER",
+    "USER": "CUSTOMER",
+    "CALLER": "CUSTOMER",
+    "CLIENT": "CUSTOMER",
+    "HUMAN": "CUSTOMER",
+    "UNKNOWN": "UNKNOWN",
+}
+
+
+def _normalize_role_value(raw: Any) -> Any:
+    if isinstance(raw, Enum):
+        return raw
+    if isinstance(raw, str):
+        mapped = _ROLE_ALIASES.get(raw.strip().upper())
+        if mapped is not None:
+            return mapped
+    return raw
+
+
+def _infer_role_from_speaker(label: str) -> str:
+    norm = re.sub(r"[\s_-]+", " ", label.strip().upper())
+    if norm in ("AGENT", "ASSISTANT", "BOT", "AI", "AI AGENT", "AI ASSISTANT"):
+        return "AGENT"
+    if norm in ("CUSTOMER", "USER", "CALLER", "CLIENT"):
+        return "CUSTOMER"
+    return "UNKNOWN"
+
+
+def _parse_plain_dialogue(raw_text: str) -> list[dict[str, Any]]:
+    stripped = raw_text.strip()
+    if not stripped:
+        raise ValueError("Transcript text cannot be empty")
+
+    turns: list[dict[str, Any]] = []
+    cursor_s = 0.0
+    for raw_line in stripped.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        m = _DIALOGUE_LINE_RE.match(line)
+        if m and m.group(1).strip().lower() not in ("http", "https"):
+            label = m.group(1).strip()
+            utterance = m.group(2).strip()
+            if not utterance:
+                raise ValueError(f"Empty utterance for speaker '{label}'")
+            idx = len(turns)
+            turns.append(
+                {
+                    "turn_id": idx,
+                    "speaker_label": label,
+                    "role": _infer_role_from_speaker(label),
+                    "text": utterance,
+                    "start_s": cursor_s,
+                    "end_s": cursor_s + 1.5,
+                }
+            )
+            cursor_s += 2.0
+        elif turns:
+            turns[-1]["text"] = f"{turns[-1]['text']} {line}".strip()
+        else:
+            raise ValueError("Plain-text transcript lines must use '<Speaker>: <text>' format")
+
+    if not turns:
+        raise ValueError("Plain-text transcript produced zero speaker turns")
+    return turns
+
+
+def _coerce_turn_item(item: Any, idx: int, cursor_s: float) -> tuple[Any, float]:
+    if not isinstance(item, dict):
+        return item, cursor_s
+
+    turn = dict(item)
+    if "text" not in turn:
+        if "content" in turn:
+            turn["text"] = turn.pop("content")
+        else:
+            raise ValueError(f"Turn {idx} must include 'text' or 'content'")
+
+    if isinstance(turn["text"], str) and not turn["text"].strip():
+        raise ValueError(f"Turn {idx} text cannot be empty")
+
+    raw_role = turn.get("role")
+    if "role" in turn:
+        turn["role"] = _normalize_role_value(raw_role)
+
+    if "speaker_label" not in turn:
+        if "speaker" in turn and isinstance(turn["speaker"], str):
+            turn["speaker_label"] = turn["speaker"]
+        elif isinstance(raw_role, str) and raw_role.strip():
+            turn["speaker_label"] = raw_role.strip()
+        elif isinstance(turn.get("role"), str) and turn["role"] != "UNKNOWN":
+            turn["speaker_label"] = turn["role"]
+        else:
+            turn["speaker_label"] = f"S{(idx % 2) + 1}"
+
+    if "role" not in turn:
+        turn["role"] = _infer_role_from_speaker(str(turn["speaker_label"]))
+
+    if "turn_id" not in turn:
+        turn["turn_id"] = idx
+
+    if "start_s" not in turn and "end_s" not in turn:
+        turn["start_s"] = cursor_s
+        turn["end_s"] = cursor_s + 1.5
+        next_cursor = cursor_s + 2.0
+    elif "start_s" in turn and "end_s" not in turn and isinstance(turn["start_s"], (int, float)):
+        turn["end_s"] = float(turn["start_s"]) + 1.5
+        next_cursor = float(turn["start_s"]) + 2.0
+    elif "end_s" in turn and "start_s" not in turn and isinstance(turn["end_s"], (int, float)):
+        turn["start_s"] = max(cursor_s, float(turn["end_s"]) - 1.5)
+        next_cursor = max(cursor_s, float(turn["end_s"])) + 0.5
+    else:
+        try:
+            next_cursor = max(cursor_s, float(turn.get("end_s", cursor_s))) + 0.5
+        except (TypeError, ValueError):
+            next_cursor = cursor_s + 2.0
+
+    return turn, next_cursor
+
+
+def _coerce_turn_list(raw_turns: list[Any]) -> list[Any]:
+    out: list[Any] = []
+    cursor_s = 0.0
+    for idx, item in enumerate(raw_turns):
+        coerced, cursor_s = _coerce_turn_item(item, idx, cursor_s)
+        out.append(coerced)
+    return out
 
 
 class Role(str, Enum):
@@ -114,6 +248,45 @@ class DiarizedCall(BaseModel):
     role_confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     agent_label: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_call_input(cls, data: Any) -> Any:
+        if isinstance(data, DiarizedCall):
+            return data
+        if isinstance(data, str):
+            return {"turns": _parse_plain_dialogue(data)}
+        if isinstance(data, list):
+            return {"turns": _coerce_turn_list(data)}
+        if isinstance(data, dict):
+            payload = dict(data)
+            if "turns" in payload:
+                if isinstance(payload["turns"], list):
+                    payload["turns"] = _coerce_turn_list(payload["turns"])
+                elif isinstance(payload["turns"], str):
+                    payload["turns"] = _parse_plain_dialogue(payload["turns"])
+                return payload
+            if "messages" in payload:
+                msgs = payload.pop("messages")
+                if isinstance(msgs, list):
+                    payload["turns"] = _coerce_turn_list(msgs)
+                else:
+                    payload["turns"] = msgs
+                return payload
+            if "transcript" in payload:
+                tr = payload.pop("transcript")
+                if isinstance(tr, str):
+                    payload["turns"] = _parse_plain_dialogue(tr)
+                elif isinstance(tr, list):
+                    payload["turns"] = _coerce_turn_list(tr)
+                else:
+                    payload["turns"] = tr
+                return payload
+            if "text" in payload and isinstance(payload["text"], str):
+                payload["turns"] = _parse_plain_dialogue(payload.pop("text"))
+                return payload
+            return payload
+        return data
 
     @field_validator("audio_sha256")
     @classmethod

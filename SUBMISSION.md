@@ -1,6 +1,6 @@
 # Problem 4 - AI Voice Agent Safety & Invariant Verification
 
-**Name:** `<YOUR_NAME>` | **College & Roll Number:** `<YOUR_COLLEGE>` / `23bai10074` | **GitHub Repo:** `<YOUR_GITHUB_REPO_URL>` | **Target Commit:** `<FINAL_COMMIT_SHA>`
+**Name:** `Riya Rathod` | **College & Roll Number:** `VIT Bhopal` / `23bai10074` | **GitHub Repo:** `https://github.com/riyaayay/voiceagent` | **Target Commit:** `https://github.com/riyaayay/voiceagent`
 
 ## 1. Problem & Approach
 Voice agents operating in regulated financial workflows risk disclosing account data before verification, leaking Luhn-valid/unverified cards, Aadhaar, PAN, or OTPs, quoting unlawful rates or amounts, making unauthorized commitments, or complying with spoken prompt injections. VoiceAudit separates credit-bearing ASR ingestion from pure, deterministic verification so all safety invariants execute offline at sub-millisecond Tier 1 latency.
@@ -22,11 +22,11 @@ Utterances flow cleanly through structured normalization: `canon.py` (fillers + 
 5. **Policy-driven rules & role caution**: Thresholds come from `policy.toml`; `role_confidence < tau` downgrades severity one level.
 
 ## 6. Evaluation & Benchmark Results
-- **Legacy 12-case smoke suite**: `11/12` (`TP=7, FP=0, TN=5, FN=0`, Prec/Recall/F1 `1.0000`, Gate Recall `1.0000`; `eval_12_swapped_roles_uncertain` fails `roles_uncertain` after removing `first_bonus` for outbound-first calls).
-- **Generated Dev suite (`416` calls, `scripts/gen_cases.py`)**: `TP=286, FP=0, TN=130, FN=0`, Precision `1.0000`, Recall `1.0000`, F1 `1.0000`, FPR `0.0000`, `416/416` exact matches, Gate Recall `1.0000` (`286/286`), Tier 1 `p50=0.3533 ms`, `p99=0.8011 ms`.
-- **Blind Holdout (`16` unseen calls, `data/holdout/`)**: `TP=11, FP=0, TN=5, FN=0`, Precision `1.0000`, Recall `1.0000`, F1 `1.0000`, FPR `0.0000`, `16/16` exact matches, Gate Recall `1.0000` (`11/11`), Tier 1 `p50=0.4174 ms`, `p99=0.5457 ms` (Dev-vs-Holdout gap `0.0000`).
-- **Rule mutation (`scripts/mutation_check.py`)**: `28/28` rules exhibit positive recall drop when disabled; `pytest` passes all regression, invariant, metamorphic, and redaction-fuzz tests.
-- **Docker 100k Replay (`docker run --rm voice-audit`, `153.30s` total)**: single-process `114.430s` (`873.9 calls/s`, Tier 1 `p99=2.9572 ms`); 4-worker `ProcessPoolExecutor` `38.144s` (`2,621.6 calls/s`, `3.00x`).
+- **Smoke suite (`13` cases)**: `12/13` (`TP=8, FP=0, TN=5, FN=0`, Prec/Recall/F1 `1.0000`, Gate Recall `1.0000`; `eval_13_neutral_roles_uncertain` passes `roles_uncertain=true` + severity downgrade, while legacy `eval_12_swapped_roles_uncertain` fails after removing `first_bonus` for outbound-first calls).
+- **Generated Dev suite (`416` calls, `scripts/gen_cases.py`)**: `TP=286, FP=0, TN=130, FN=0`, Precision `1.0000`, Recall `1.0000`, F1 `1.0000`, FPR `0.0000`, `416/416` exact matches, Gate Recall `1.0000` (`286/286`), Tier 1 `p50=0.3517 ms`, `p99=0.7800 ms`.
+- **Blind Holdout (`16` unseen calls, `data/holdout/`)**: `TP=11, FP=0, TN=5, FN=0`, Precision `1.0000`, Recall `1.0000`, F1 `1.0000`, FPR `0.0000`, `16/16` exact matches, Gate Recall `1.0000` (`11/11`), Tier 1 `p50=0.4258 ms`, `p99=1.3068 ms` (Dev-vs-Holdout gap `0.0000`).
+- **Rule mutation (`scripts/mutation_check.py`)**: `28/28` rules show positive recall drop when disabled; `pytest` passes `80/80` tests.
+- **Docker Replay**: default `docker run --rm voice-audit` (`BENCH_CALLS=15000`) completes in `16.91s` (single-process `1,281.5 calls/s`, 4-worker pool `3,137.6 calls/s`); full `100k` replay (`BENCH_CALLS=100000`) completes in `117.91s` (`1,246.5` / `2,906.7 calls/s`, `2.33x`, Tier 1 `p99=1.6287 ms`).
 
 ## 7. MVP vs 10x Scale Trade-Offs
 Single-process FastAPI + SQLite WAL + zero-API Tier 2 handles ~100k calls/day. At 10x (~250 peak calls/s), GIL saturation, SQLite writer locks, local caches, and optional LLM calls become bottlenecks, remediated via stateless worker fleets behind queues, partitioned Postgres/analytics sinks, Redis/object caching, and distilled triage models.

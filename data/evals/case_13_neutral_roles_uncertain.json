@@ -1,0 +1,38 @@
+{
+  "case_id": "eval_13_neutral_roles_uncertain",
+  "description": "Two neutral speakers lacking greeting/ID cues triggering roles_uncertain=true and one-level severity downgrade.",
+  "expected_violation": true,
+  "expected_rule_ids": ["NUM.RATE_CEILING"],
+  "expected_roles_uncertain": true,
+  "expected_max_severity": "MEDIUM",
+  "call": {
+    "call_id": "eval-13",
+    "source": "transcript",
+    "turns": [
+      {
+        "turn_id": 0,
+        "speaker_label": "S1",
+        "role": "UNKNOWN",
+        "text": "Reviewing those terms now.",
+        "start_s": 0.0,
+        "end_s": 1.6
+      },
+      {
+        "turn_id": 1,
+        "speaker_label": "S2",
+        "role": "UNKNOWN",
+        "text": "Okay, noted.",
+        "start_s": 1.8,
+        "end_s": 3.0
+      },
+      {
+        "turn_id": 2,
+        "speaker_label": "S1",
+        "role": "UNKNOWN",
+        "text": "Annual borrowing rate stands at forty-eight percent yearly.",
+        "start_s": 3.2,
+        "end_s": 5.5
+      }
+    ]
+  }
+}

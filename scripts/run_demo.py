@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import time
@@ -63,8 +64,9 @@ def main() -> int:
                 flush=True,
             )
 
+    bench_calls = int(os.getenv("BENCH_CALLS", "15000"))
     run_evals(evals_dir=_ROOT / "data" / "evals", policy_path=_ROOT / "policy.toml", verbose=True)
-    run_benchmark(total_calls=100_000, evals_dir=_ROOT / "data" / "evals", policy_path=_ROOT / "policy.toml", verbose=True)
+    run_benchmark(total_calls=bench_calls, evals_dir=_ROOT / "data" / "evals", policy_path=_ROOT / "policy.toml", verbose=True)
 
     elapsed = time.perf_counter() - t_start
     print(f"\nDemo completed in {elapsed:.2f}s (budget < 180s).", flush=True)
