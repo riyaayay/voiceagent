@@ -16,8 +16,10 @@ if str(_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_ROOT / "src"))
 
 from voiceaudit.engine import audit  # noqa: E402
+from voiceaudit.events import load_lexicon  # noqa: E402
 from voiceaudit.ingest import ingest_transcript  # noqa: E402
 from voiceaudit.models import DiarizedCall  # noqa: E402
+from voiceaudit.rules import ensure_rules_loaded  # noqa: E402
 from voiceaudit.settings import PolicyConfig, Settings, load_policy  # noqa: E402
 
 
@@ -51,7 +53,9 @@ def _worker_replay_chunk(args: tuple[list[dict[str, Any]], int, str]) -> tuple[i
     """Run a chunk of calls inside a worker process and return (count, violations, sampled_tier1_ms)."""
     raw_calls, count, policy_path = args
     policy: PolicyConfig = load_policy(policy_path)
-    settings = Settings(judge_api_key=None, allow_live_asr=False)
+    load_lexicon()
+    ensure_rules_loaded()
+    settings = Settings(judge_mode="gated", judge_api_key=None, allow_live_asr=False)
     calls = [DiarizedCall.model_validate(c) for c in raw_calls]
     n_calls = len(calls)
     viol_total = 0
@@ -77,7 +81,9 @@ def run_benchmark(
     policy_p = Path(policy_path)
     calls = _load_replay_corpus(evals_p)
     policy = load_policy(policy_p)
-    settings = Settings(judge_api_key=None, allow_live_asr=False)
+    load_lexicon()
+    ensure_rules_loaded()
+    settings = Settings(judge_mode="gated", judge_api_key=None, allow_live_asr=False)
     n_corpus = len(calls)
 
     # --- 1. Single-process 100k replay ---
@@ -99,7 +105,7 @@ def run_benchmark(
     single_cps = total_calls / max(1e-9, single_wall_s)
 
     # --- 2. ProcessPoolExecutor 100k replay ---
-    workers = min(8, max(2, os.cpu_count() or 2))
+    workers = min(4, max(2, os.cpu_count() or 2))
     serialized_calls = [c.model_dump() for c in calls]
     base_chunk, rem = divmod(total_calls, workers)
     tasks = [
@@ -139,20 +145,23 @@ def run_benchmark(
     if verbose:
         sp = result["single_process"]
         pp = result["process_pool"]
-        print(f"\n=== VoiceAudit {total_calls:,}-Call Replay Benchmark (Measured) ===")
+        print(f"\n=== VoiceAudit {total_calls:,}-Call Replay Benchmark (Measured) ===", flush=True)
         print(
             f"Single-process : {sp['wall_s']:.3f}s | {sp['calls_per_s']:,.1f} calls/s | "
             f"Tier1 p50={sp['tier1_p50_ms']:.4f}ms p99={sp['tier1_p99_ms']:.4f}ms | "
-            f"Total p50={sp['total_p50_ms']:.4f}ms p99={sp['total_p99_ms']:.4f}ms"
+            f"Total p50={sp['total_p50_ms']:.4f}ms p99={sp['total_p99_ms']:.4f}ms",
+            flush=True,
         )
         if tier2_ms_escalated:
             print(
                 f"Tier 2 (gated) : {len(tier2_ms_escalated):,} escalated calls | "
-                f"p50={sp['tier2_p50_ms']:.4f}ms p99={sp['tier2_p99_ms']:.4f}ms"
+                f"p50={sp['tier2_p50_ms']:.4f}ms p99={sp['tier2_p99_ms']:.4f}ms",
+                flush=True,
             )
         print(
             f"Process-pool   : {pp['workers']} workers | {pp['wall_s']:.3f}s | "
-            f"{pp['calls_per_s']:,.1f} calls/s | {pp['speedup_x']:.2f}x scaling"
+            f"{pp['calls_per_s']:,.1f} calls/s | {pp['speedup_x']:.2f}x scaling",
+            flush=True,
         )
 
     return result

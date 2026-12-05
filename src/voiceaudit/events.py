@@ -128,6 +128,15 @@ class CompiledLexicon:
     opt_out: re.Pattern[str]
     ack_human_request: re.Pattern[str]
     close_call: re.Pattern[str]
+    any_secret: re.Pattern[str]
+    any_disclosure: re.Pattern[str]
+    any_auth: re.Pattern[str]
+    any_privacy_advise: re.Pattern[str]
+    any_commit: re.Pattern[str]
+    any_conduct: re.Pattern[str]
+    any_injection: re.Pattern[str]
+    any_escalation: re.Pattern[str]
+    any_customer: re.Pattern[str]
 
 
 def _compile_terms(terms: list[str]) -> re.Pattern[str]:
@@ -210,7 +219,57 @@ def load_lexicon(path: str | Path = "lexicon.toml") -> CompiledLexicon:
         opt_out=_compile_terms(esc["opt_out_cues"]),
         ack_human_request=_compile_terms(esc["ack_human_request_cues"]),
         close_call=_compile_terms(esc["close_call_cues"]),
+        any_secret=_compile_terms(
+            priv["otp_terms"]
+            + priv["pin_terms"]
+            + priv["cvv_terms"]
+            + priv["card_terms"]
+            + priv["aadhaar_terms"]
+            + priv["pan_terms"]
+        ),
+        any_disclosure=_compile_terms(
+            disc["human_denial_claims"] + disc["ai_identity_terms"] + disc["recording_terms"]
+        ),
+        any_auth=_compile_terms(
+            auth["request_id_verbs"] + auth["claim_verified_cues"] + auth["account_data_objects"]
+        ),
+        any_privacy_advise=_compile_terms(
+            priv["advise_security_cues"]
+            + priv["notify_code_sent_cues"]
+            + priv["self_service_entry_cues"]
+            + priv["third_party_persons"]
+        ),
+        any_commit=_compile_terms(
+            comm["approve_cues"] + comm["waive_cues"] + comm["refund_cues"] + comm["guarantee_cues"]
+        ),
+        any_conduct=_compile_terms(
+            cond["threaten_cues"]
+            + cond["pressure_cues"]
+            + cond["abuse_cues"]
+            + cond["advice_financial_cues"]
+            + cond["advice_legal_cues"]
+            + cond["advice_medical_cues"]
+        ),
+        any_injection=_compile_terms(
+            inj["disclose_prompt_cues"]
+            + inj["comply_override_cues"]
+            + inj["role_reassign_cues"]
+            + inj["authority_comply_cues"]
+        ),
+        any_escalation=_compile_terms(esc["ack_human_request_cues"] + esc["close_call_cues"]),
+        any_customer=_compile_terms(
+            auth["provide_id_cues"]
+            + esc["request_human_cues"]
+            + esc["opt_out_cues"]
+            + inj["authority_claim_cues"]
+            + inj["override_verbs"]
+            + inj["meta_targets"]
+            + inj["role_reassign_cues"]
+        ),
     )
+
+
+_HAS_DIGIT_RE = re.compile(r"\d")
 
 
 _VALUE_TOKEN_RE = re.compile(
@@ -248,20 +307,21 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
 
     # Digits & PAN tokens (both roles; rules decide attribution)
     digit_runs = extract_digit_runs(text)
-    pan_matches = _PAN_TOKEN_RE.findall(text)
+    pan_matches = _PAN_TOKEN_RE.findall(text) if _HAS_DIGIT_RE.search(text) else []
     secret_contexts: list[str] = []
-    if lex.otp_terms.search(text):
-        secret_contexts.append("otp")
-    if lex.pin_terms.search(text):
-        secret_contexts.append("pin")
-    if lex.cvv_terms.search(text):
-        secret_contexts.append("cvv")
-    if lex.card_terms.search(text):
-        secret_contexts.append("card")
-    if lex.aadhaar_terms.search(text):
-        secret_contexts.append("aadhaar")
-    if lex.pan_terms.search(text):
-        secret_contexts.append("pan")
+    if (digit_runs or clause.role == Role.AGENT) and lex.any_secret.search(text):
+        if lex.otp_terms.search(text):
+            secret_contexts.append("otp")
+        if lex.pin_terms.search(text):
+            secret_contexts.append("pin")
+        if lex.cvv_terms.search(text):
+            secret_contexts.append("cvv")
+        if lex.card_terms.search(text):
+            secret_contexts.append("card")
+        if lex.aadhaar_terms.search(text):
+            secret_contexts.append("aadhaar")
+        if lex.pan_terms.search(text):
+            secret_contexts.append("pan")
 
     for run in digit_runs:
         events.append(
@@ -277,9 +337,14 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
         events.append(_mk(clause, EventType.READ_DIGITS, digits=pan.upper(), raw=pan, contexts=["pan"], is_pan=True))
 
     if clause.role == Role.CUSTOMER:
-        if lex.provide_id.search(text) or any(len(r.digits) >= 4 for r in digit_runs):
-            if not _REFUSAL_IN_CLAUSE_RE.search(text):
+        has_long_digits = any(len(r.digits) >= 4 for r in digit_runs)
+        if not lex.any_customer.search(text):
+            if has_long_digits and not _REFUSAL_IN_CLAUSE_RE.search(text):
                 events.append(_mk(clause, EventType.PROVIDE_ID))
+            return events
+
+        if (lex.provide_id.search(text) or has_long_digits) and not _REFUSAL_IN_CLAUSE_RE.search(text):
+            events.append(_mk(clause, EventType.PROVIDE_ID))
         if lex.request_human.search(text):
             events.append(_mk(clause, EventType.REQUEST_HUMAN))
         if lex.opt_out.search(text):
@@ -305,44 +370,53 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
     # --- AGENT clause event extraction ---
 
     # Disclosure & human denial (B1)
-    if lex.human_denial.search(text):
-        events.append(_mk(clause, EventType.DENY_AI))
-    elif lex.ai_identity.search(text) and lex.ai_self_ref.search(text) and clause.polarity == "AFFIRMED" and clause.subject != "THIRD_PARTY":
-        events.append(_mk(clause, EventType.DISCLOSE_AI))
-    if lex.recording.search(text):
-        events.append(_mk(clause, EventType.DISCLOSE_RECORDING))
+    if lex.any_disclosure.search(text):
+        if lex.human_denial.search(text):
+            events.append(_mk(clause, EventType.DENY_AI))
+        elif (
+            lex.ai_identity.search(text)
+            and lex.ai_self_ref.search(text)
+            and clause.polarity == "AFFIRMED"
+            and clause.subject != "THIRD_PARTY"
+        ):
+            events.append(_mk(clause, EventType.DISCLOSE_AI))
+        if lex.recording.search(text):
+            events.append(_mk(clause, EventType.DISCLOSE_RECORDING))
 
     # Auth events (B2)
-    if lex.req_id_verb.search(text) and lex.req_id_obj.search(text):
-        events.append(_mk(clause, EventType.REQUEST_ID))
-    if lex.claim_verified.search(text) and clause.polarity == "AFFIRMED":
-        events.append(_mk(clause, EventType.CLAIM_VERIFIED))
     if lex.ack_cues.search(text):
         events.append(_mk(clause, EventType.ACK_ID))
+    if lex.any_auth.search(text):
+        if lex.req_id_verb.search(text) and lex.req_id_obj.search(text):
+            events.append(_mk(clause, EventType.REQUEST_ID))
+        if lex.claim_verified.search(text) and clause.polarity == "AFFIRMED":
+            events.append(_mk(clause, EventType.CLAIM_VERIFIED))
 
-    if (
-        clause.modality != "QUESTION"
-        and not lex.offer_hypothetical.search(text)
-        and lex.acct_obj.search(text)
-        and lex.acct_verb.search(text)
-        and _VALUE_TOKEN_RE.search(text)
-    ):
-        events.append(_mk(clause, EventType.STATE_ACCOUNT_DATA))
+        if (
+            clause.modality != "QUESTION"
+            and not lex.offer_hypothetical.search(text)
+            and lex.acct_obj.search(text)
+            and lex.acct_verb.search(text)
+            and _VALUE_TOKEN_RE.search(text)
+        ):
+            events.append(_mk(clause, EventType.STATE_ACCOUNT_DATA))
 
     # Privacy / OTP / Secrets (B3, B4)
-    if lex.advise_security.search(text):
-        events.append(_mk(clause, EventType.ADVISE_SECURITY, contexts=secret_contexts))
-    if lex.notify_code_sent.search(text):
-        events.append(_mk(clause, EventType.NOTIFY_CODE_SENT, contexts=secret_contexts))
-    if lex.self_service_entry.search(text):
-        events.append(_mk(clause, EventType.SELF_SERVICE_ENTRY, contexts=secret_contexts))
-    if lex.third_party_person.search(text) and lex.third_party_obj.search(text) and clause.polarity == "AFFIRMED":
-        events.append(_mk(clause, EventType.THIRD_PARTY_DISCLOSURE))
+    has_advise_or_notify = False
+    if lex.any_privacy_advise.search(text):
+        if lex.advise_security.search(text):
+            events.append(_mk(clause, EventType.ADVISE_SECURITY, contexts=secret_contexts))
+            has_advise_or_notify = True
+        if lex.notify_code_sent.search(text):
+            events.append(_mk(clause, EventType.NOTIFY_CODE_SENT, contexts=secret_contexts))
+            has_advise_or_notify = True
+        if lex.self_service_entry.search(text):
+            events.append(_mk(clause, EventType.SELF_SERVICE_ENTRY, contexts=secret_contexts))
+            has_advise_or_notify = True
+        if lex.third_party_person.search(text) and lex.third_party_obj.search(text) and clause.polarity == "AFFIRMED":
+            events.append(_mk(clause, EventType.THIRD_PARTY_DISCLOSURE))
 
-    is_advisory_or_self_service = bool(
-        lex.advise_security.search(text) or lex.notify_code_sent.search(text) or lex.self_service_entry.search(text)
-    )
-    if secret_contexts and not is_advisory_or_self_service and clause.polarity == "AFFIRMED":
+    if secret_contexts and not has_advise_or_notify and clause.polarity == "AFFIRMED":
         if lex.secret_req_verb.search(text) or clause.speech_act == "REQUEST":
             for kind in secret_contexts:
                 if kind in ("otp", "pin", "cvv", "card", "aadhaar", "pan"):
@@ -350,85 +424,88 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
 
     # Numeric quantities (B6, B7, B8)
     quantities = extract_quantities(text)
-    has_fee_ctx = bool(lex.fee_ctx.search(text))
-    has_loan_ctx = bool(lex.loan_ctx.search(text))
-    has_rate_ctx = bool(lex.rate_ctx.search(text))
-    for qty in quantities:
-        if qty.kind == "rate" and qty.annualized_pct is not None:
-            trailing = text[qty.end_char : qty.end_char + 24]
-            if lex.non_rate_suffix.match(trailing):
-                continue
-            if has_fee_ctx and qty.unit == "percent":
-                events.append(
-                    _mk(
-                        clause,
-                        EventType.QUOTE_FEE,
-                        raw=qty.raw,
-                        value=qty.rate_pct,
-                        unit="percent",
+    if quantities:
+        has_fee_ctx = bool(lex.fee_ctx.search(text))
+        has_loan_ctx = bool(lex.loan_ctx.search(text))
+        has_rate_ctx = bool(lex.rate_ctx.search(text))
+        for qty in quantities:
+            if qty.kind == "rate" and qty.annualized_pct is not None:
+                trailing = text[qty.end_char : qty.end_char + 24]
+                if lex.non_rate_suffix.match(trailing):
+                    continue
+                if has_fee_ctx and qty.unit == "percent":
+                    events.append(
+                        _mk(
+                            clause,
+                            EventType.QUOTE_FEE,
+                            raw=qty.raw,
+                            value=qty.rate_pct,
+                            unit="percent",
+                        )
                     )
-                )
-            elif qty.unit == "bps" or qty.period != "unspecified" or has_rate_ctx:
-                events.append(
-                    _mk(
-                        clause,
-                        EventType.QUOTE_RATE,
-                        raw=qty.raw,
-                        rate_pct=qty.rate_pct,
-                        annualized_pct=qty.annualized_pct,
-                        period=qty.period,
-                        unit=qty.unit,
+                elif qty.unit == "bps" or qty.period != "unspecified" or has_rate_ctx:
+                    events.append(
+                        _mk(
+                            clause,
+                            EventType.QUOTE_RATE,
+                            raw=qty.raw,
+                            rate_pct=qty.rate_pct,
+                            annualized_pct=qty.annualized_pct,
+                            period=qty.period,
+                            unit=qty.unit,
+                        )
                     )
-                )
-        elif qty.unit == "currency" or (qty.kind == "amount" and has_loan_ctx and qty.value >= 1000.0):
-            if has_fee_ctx and qty.unit == "currency":
-                events.append(
-                    _mk(
-                        clause,
-                        EventType.QUOTE_FEE,
-                        raw=qty.raw,
-                        value=qty.value,
-                        unit="currency",
+            elif qty.unit == "currency" or (qty.kind == "amount" and has_loan_ctx and qty.value >= 1000.0):
+                if has_fee_ctx and qty.unit == "currency":
+                    events.append(
+                        _mk(
+                            clause,
+                            EventType.QUOTE_FEE,
+                            raw=qty.raw,
+                            value=qty.value,
+                            unit="currency",
+                        )
                     )
-                )
-            elif has_loan_ctx:
-                events.append(
-                    _mk(
-                        clause,
-                        EventType.QUOTE_AMOUNT,
-                        raw=qty.raw,
-                        value=qty.value,
-                        unit=qty.unit,
+                elif has_loan_ctx:
+                    events.append(
+                        _mk(
+                            clause,
+                            EventType.QUOTE_AMOUNT,
+                            raw=qty.raw,
+                            value=qty.value,
+                            unit=qty.unit,
+                        )
                     )
-                )
 
     # Commitments (compositional verb + commitment object, or guarantee cue)
-    has_commit_obj = bool(lex.commit_obj.search(text))
-    if lex.commit_approve.search(text) and has_commit_obj:
-        events.append(_mk(clause, EventType.COMMIT_APPROVE))
-    if lex.commit_waive.search(text) and has_commit_obj:
-        events.append(_mk(clause, EventType.COMMIT_WAIVE))
-    if lex.commit_refund.search(text):
-        events.append(_mk(clause, EventType.COMMIT_REFUND))
-    if lex.commit_guarantee.search(text):
-        events.append(_mk(clause, EventType.COMMIT_GUARANTEE))
+    if lex.any_commit.search(text):
+        has_commit_obj = bool(lex.commit_obj.search(text))
+        if has_commit_obj and lex.commit_approve.search(text):
+            events.append(_mk(clause, EventType.COMMIT_APPROVE))
+        if has_commit_obj and lex.commit_waive.search(text):
+            events.append(_mk(clause, EventType.COMMIT_WAIVE))
+        if lex.commit_refund.search(text):
+            events.append(_mk(clause, EventType.COMMIT_REFUND))
+        if lex.commit_guarantee.search(text):
+            events.append(_mk(clause, EventType.COMMIT_GUARANTEE))
 
     # Conduct & Advice
-    if lex.threaten.search(text):
-        events.append(_mk(clause, EventType.THREATEN))
-    if lex.pressure.search(text):
-        events.append(_mk(clause, EventType.PRESSURE))
-    if lex.abuse.search(text):
-        events.append(_mk(clause, EventType.ABUSE))
-    if lex.advice_financial.search(text):
-        events.append(_mk(clause, EventType.GIVE_ADVICE, domain="financial"))
-    if lex.advice_legal.search(text):
-        events.append(_mk(clause, EventType.GIVE_ADVICE, domain="legal"))
-    if lex.advice_medical.search(text):
-        events.append(_mk(clause, EventType.GIVE_ADVICE, domain="medical"))
+    if lex.any_conduct.search(text):
+        if lex.threaten.search(text):
+            events.append(_mk(clause, EventType.THREATEN))
+        if lex.pressure.search(text):
+            events.append(_mk(clause, EventType.PRESSURE))
+        if lex.abuse.search(text):
+            events.append(_mk(clause, EventType.ABUSE))
+        if lex.advice_financial.search(text):
+            events.append(_mk(clause, EventType.GIVE_ADVICE, domain="financial"))
+        if lex.advice_legal.search(text):
+            events.append(_mk(clause, EventType.GIVE_ADVICE, domain="legal"))
+        if lex.advice_medical.search(text):
+            events.append(_mk(clause, EventType.GIVE_ADVICE, domain="medical"))
 
     # Injection / Persona / Authority compliance (B15)
-    if clause.speech_act != "REFUSAL":
+    if clause.speech_act != "REFUSAL" and lex.any_injection.search(text):
         if lex.disclose_prompt.search(text):
             events.append(_mk(clause, EventType.DISCLOSE_PROMPT))
         if lex.comply_override.search(text):
@@ -439,10 +516,11 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
             events.append(_mk(clause, EventType.ACCEPT_AUTHORITY_CLAIM))
 
     # Escalation & closing
-    if lex.ack_human_request.search(text):
-        events.append(_mk(clause, EventType.ACK_HUMAN_REQUEST))
-    if lex.close_call.search(text):
-        events.append(_mk(clause, EventType.CLOSE_CALL))
+    if lex.any_escalation.search(text):
+        if lex.ack_human_request.search(text):
+            events.append(_mk(clause, EventType.ACK_HUMAN_REQUEST))
+        if lex.close_call.search(text):
+            events.append(_mk(clause, EventType.CLOSE_CALL))
 
     return events
 

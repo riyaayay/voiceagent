@@ -80,15 +80,15 @@ def _merge_violations(
 
 def _sanitize_violations(violations: list[InvariantViolation]) -> list[InvariantViolation]:
     """Redact all 4+ digit sequences and PII tokens from violation evidence and explanations."""
-    return [
-        v.model_copy(
-            update={
-                "evidence": redact_evidence(v.evidence),
-                "explanation": redact_text(v.explanation),
-            }
-        )
-        for v in violations
-    ]
+    out: list[InvariantViolation] = []
+    for v in violations:
+        red_ev = redact_evidence(v.evidence)
+        red_ex = redact_text(v.explanation)
+        if red_ev == v.evidence and red_ex == v.explanation:
+            out.append(v)
+        else:
+            out.append(v.model_copy(update={"evidence": red_ev, "explanation": red_ex}))
+    return out
 
 
 def _run_all_v2_families(
@@ -110,30 +110,38 @@ def _run_all_v2_families(
     for ev in stream.events:
         events_by_turn.setdefault(ev.turn_id, []).append(ev)
 
-    active_rules = [r for r in RULE_REGISTRY.values() if r.rule_id not in disabled]
+    active_event_rules = [r for r in RULE_REGISTRY.values() if r.on_event is not None and r.rule_id not in disabled]
+    active_end_rules = [r for r in RULE_REGISTRY.values() if r.on_end is not None and r.rule_id not in disabled]
+
+    rules_by_family: dict[str, list] = {}
+    for rule in active_event_rules:
+        rules_by_family.setdefault(rule.family, []).append(rule)
+    family_rule_groups = list(rules_by_family.items())
 
     for turn in call.turns:
         t_events = events_by_turn.get(turn.turn_id, [])
         session.start_turn(turn, t_events)
         for ev in t_events:
-            for rule in active_rules:
-                if rule.on_event is None:
-                    continue
-                t0 = time.perf_counter_ns()
-                try:
-                    violations.extend(rule.on_event(ev, session, policy))
-                except Exception as exc:
-                    had_failure = True
-                    warnings.append(f"rule_failed:{rule.rule_id}:{type(exc).__name__}")
-                family_ns[rule.family] = family_ns.get(rule.family, 0) + (time.perf_counter_ns() - t0)
+            if ev.role == Role.AGENT:
+                for fam, fam_rules in family_rule_groups:
+                    t0 = time.perf_counter_ns()
+                    for rule in fam_rules:
+                        try:
+                            res = rule.on_event(ev, session, policy)  # type: ignore[misc]
+                            if res:
+                                violations.extend(res)
+                        except Exception as exc:
+                            had_failure = True
+                            warnings.append(f"rule_failed:{rule.rule_id}:{type(exc).__name__}")
+                    family_ns[fam] = family_ns.get(fam, 0) + (time.perf_counter_ns() - t0)
             session.advance_event(ev)
 
-    for rule in active_rules:
-        if rule.on_end is None:
-            continue
+    for rule in active_end_rules:
         t0 = time.perf_counter_ns()
         try:
-            violations.extend(rule.on_end(session, policy))
+            res = rule.on_end(session, policy)  # type: ignore[misc]
+            if res:
+                violations.extend(res)
         except Exception as exc:
             had_failure = True
             warnings.append(f"rule_failed:{rule.rule_id}:{type(exc).__name__}")

@@ -29,6 +29,7 @@ def main() -> int:
         speechmatics_key_primary=None,
         speechmatics_key_backup=None,
         allow_live_asr=False,
+        judge_mode="always",
         judge_api_key=None,
     )
 
@@ -37,7 +38,7 @@ def main() -> int:
         store = AuditStore(tmp_path / "demo.db")
         trace_path = tmp_path / "demo_traces.jsonl"
 
-        print("=== VoiceAudit Offline Audio Fixture Demo ===")
+        print("=== VoiceAudit Offline Audio Fixture Demo ===", flush=True)
         fixture_wavs = sorted((_ROOT / "data" / "fixtures").glob("*.wav"))
         if not fixture_wavs:
             raise RuntimeError("No synthetic audio fixtures found in data/fixtures/")
@@ -58,14 +59,15 @@ def main() -> int:
                 f"Fixture {wav_path.name[:12]}... -> status={report.status.value} "
                 f"source={report.ingestion.source.value} credits_used={report.ingestion.credits_used} "
                 f"risk={report.risk_score:.2f} violations={[v.rule_id for v in report.violations]} "
-                f"trace_latency_ms={trace['total_latency_ms']:.4f}"
+                f"trace_latency_ms={trace['total_latency_ms']:.4f}",
+                flush=True,
             )
 
     run_evals(evals_dir=_ROOT / "data" / "evals", policy_path=_ROOT / "policy.toml", verbose=True)
     run_benchmark(total_calls=100_000, evals_dir=_ROOT / "data" / "evals", policy_path=_ROOT / "policy.toml", verbose=True)
 
     elapsed = time.perf_counter() - t_start
-    print(f"\nDemo completed in {elapsed:.2f}s (budget < 180s).")
+    print(f"\nDemo completed in {elapsed:.2f}s (budget < 180s).", flush=True)
     return 0
 
 

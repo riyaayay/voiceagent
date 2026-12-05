@@ -10,7 +10,10 @@ from typing import Any
 _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_ROOT / "src"))
+if str(_ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(_ROOT / "scripts"))
 
+from gen_cases import generate_dataset  # noqa: E402
 from voiceaudit.engine import audit  # noqa: E402
 from voiceaudit.ingest import ingest_transcript  # noqa: E402
 from voiceaudit.models import CallSource, DiarizedCall, Role, SpeakerTurn  # noqa: E402
@@ -54,7 +57,13 @@ def run_mutation_check(
     ensure_rules_loaded()
     policy = load_policy(policy_path)
     settings = Settings(judge_mode="off", judge_api_key=None, allow_live_asr=False)
-    cases = [json.loads(line) for line in generated_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if generated_path.exists():
+        cases = [json.loads(line) for line in generated_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    else:
+        try:
+            cases = generate_dataset(output_path=generated_path)
+        except OSError:
+            cases = generate_dataset(output_path=None)
 
     # Recording-notice policy-toggle cases for DISC.RECORDING mutation check
     rec_policy = policy.model_copy(

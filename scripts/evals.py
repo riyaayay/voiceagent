@@ -12,7 +12,10 @@ from typing import Any
 _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_ROOT / "src"))
+if str(_ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(_ROOT / "scripts"))
 
+from gen_cases import generate_dataset  # noqa: E402
 from voiceaudit.engine import audit  # noqa: E402
 from voiceaudit.events import extract_call_events, load_lexicon  # noqa: E402
 from voiceaudit.gate import evaluate_gate  # noqa: E402
@@ -265,8 +268,15 @@ def run_evals(
         print("Caveat: 12 cases is a smoke-level evaluation sample, not a statistically strong estimate.")
 
     gen_summary: dict[str, Any] | None = None
-    if generated_path is not None and Path(generated_path).exists():
-        gen_cases = _load_cases_from_path(Path(generated_path))
+    if generated_path is not None:
+        gen_p = Path(generated_path)
+        if gen_p.exists():
+            gen_cases = _load_cases_from_path(gen_p)
+        else:
+            try:
+                gen_cases = generate_dataset(output_path=gen_p)
+            except OSError:
+                gen_cases = generate_dataset(output_path=None)
         if gen_cases:
             gen_summary = evaluate_cases(gen_cases, policy, judge_mode="always")
             if verbose:

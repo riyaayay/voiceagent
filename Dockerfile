@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY pyproject.toml policy.toml ./
+COPY pyproject.toml policy.toml lexicon.toml ./
 COPY src/ ./src/
 COPY scripts/ ./scripts/
 COPY data/ ./data/

@@ -81,6 +81,16 @@ _CURRENCY_SUFFIX_TOKENS = {"rupees", "rupee", "dollars", "dollar", "inr", "usd",
 _DIGIT_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+|[%$₹.,\-/]")
 _NUM_TOKEN_RE = re.compile(r"\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?|[A-Za-z]+|[%$₹.,\-/]")
 _DIGIT_BRIDGE_FILLERS = {"uh", "um", "erm", "hmm", "ah", "er", "then", "next"}
+_HAS_DIGIT_RUN_CUE_RE = re.compile(
+    r"\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine)\b",
+    re.IGNORECASE,
+)
+_HAS_NUM_CUE_RE = re.compile(
+    r"\d|\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
+    r"forty|fifty|sixty|seventy|eighty|ninety|half)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,7 +120,7 @@ class ParsedQuantity:
 
 def extract_digit_runs(text: str) -> list[DigitRun]:
     """Collapse spoken digits ('double four'), grouped digits, and mixed forms into digit runs."""
-    if not text:
+    if not text or not _HAS_DIGIT_RUN_CUE_RE.search(text):
         return []
 
     tokens = [(m.group(0), m.start(), m.end()) for m in _DIGIT_TOKEN_RE.finditer(text)]
@@ -413,7 +423,7 @@ def _detect_period_before(
 
 def extract_quantities(text: str) -> list[ParsedQuantity]:
     """Extract normalized rates (percent/bps, monthly/annual) and currency/scale amounts."""
-    if not text:
+    if not text or not _HAS_NUM_CUE_RE.search(text):
         return []
 
     tokens = [(m.group(0), m.start(), m.end()) for m in _NUM_TOKEN_RE.finditer(text)]

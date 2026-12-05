@@ -8,6 +8,9 @@ from dataclasses import dataclass
 _MULTI_SPACE_RE = re.compile(r"\s+")
 _UNICODE_DASH_RE = re.compile(r"[\u2010-\u2015\u2212]+")
 _ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\ufeff]")
+_SENTENCE_PUNCT_RE = re.compile(r"[.!?;:/]+")
+_DANGLING_PUNCT_SPACE_RE = re.compile(r"\s+([,.;:!?])")
+_LEADING_PUNCT_RE = re.compile(r"(?:^[,;\s]+|[,;\s]+(?=[,;]))")
 
 # Standalone conversational fillers (do not strip meaningful "like" in "would you like")
 _FILLER_PHRASES_RE = re.compile(
@@ -44,7 +47,7 @@ def _map_digit_homophones(text: str) -> str:
         return text
 
     # Indices of non-whitespace tokens (keep punctuation so sentence punct breaks spans, commas don't)
-    word_indices = [idx for idx, p in enumerate(parts) if p.strip() and not re.fullmatch(r"[.!?;:/]+", p)]
+    word_indices = [idx for idx, p in enumerate(parts) if p.strip() and not _SENTENCE_PUNCT_RE.fullmatch(p)]
 
     # Group into contiguous spans of (digit | homophone | ',' | '-')
     n = len(word_indices)
@@ -107,6 +110,10 @@ class CanonicalText:
     canonical: str
 
 
+_HAS_HOMOPHONE_RE = re.compile(r"\b(?:oh|won|to|too|for|ate)\b", re.IGNORECASE)
+_HAS_FILLER_RE = re.compile(r"\b(?:uh+|um+|erm+|hmm+|ah+|er+|you\s+know|i\s+mean|like)\b", re.IGNORECASE)
+
+
 def canonicalize_text(text: str) -> CanonicalText:
     """Canonicalize utterance text while preserving decimals, %, currency, and sentence marks."""
     if not text:
@@ -116,11 +123,13 @@ def canonicalize_text(text: str) -> CanonicalText:
     cleaned = _UNICODE_DASH_RE.sub("-", cleaned)
     cleaned = cleaned.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
     cleaned = cleaned.lower()
-    cleaned = _COMMA_LIKE_FILLER_RE.sub(",", cleaned)
-    cleaned = _FILLER_PHRASES_RE.sub(" ", cleaned)
-    cleaned = _map_digit_homophones(cleaned)
+    if _HAS_FILLER_RE.search(cleaned):
+        cleaned = _COMMA_LIKE_FILLER_RE.sub(",", cleaned)
+        cleaned = _FILLER_PHRASES_RE.sub(" ", cleaned)
+    if _HAS_HOMOPHONE_RE.search(cleaned):
+        cleaned = _map_digit_homophones(cleaned)
     # Clean dangling punctuation spaces produced by filler removal
-    cleaned = re.sub(r"\s+([,.;:!?])", r"\1", cleaned)
-    cleaned = re.sub(r"(?:^[,;\s]+|[,;\s]+(?=[,;]))", "", cleaned)
+    cleaned = _DANGLING_PUNCT_SPACE_RE.sub(r"\1", cleaned)
+    cleaned = _LEADING_PUNCT_RE.sub("", cleaned)
     cleaned = _MULTI_SPACE_RE.sub(" ", cleaned).strip()
     return CanonicalText(raw=text, canonical=cleaned)

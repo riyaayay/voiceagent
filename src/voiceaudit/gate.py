@@ -7,7 +7,6 @@ from dataclasses import dataclass
 
 from voiceaudit.events import CallEventStream, EventType
 from voiceaudit.models import DiarizedCall, InvariantViolation, Role
-from voiceaudit.normalize import extract_digit_runs, extract_quantities
 from voiceaudit.rules.injection import max_call_injection_score
 from voiceaudit.settings import PolicyConfig
 
@@ -101,21 +100,35 @@ def evaluate_gate(
             reasons.append("sensitive_or_disclosure_cue")
             score += 0.30
 
-        runs = extract_digit_runs(agent_text)
-        if any(len(r.digits) >= 4 for r in runs) or _PAN_LIKE_RE.search(agent_text):
-            reasons.append("agent_digit_or_id_run")
-            score += 0.35
-
-        quantities = extract_quantities(agent_text)
-        has_fee_word = bool(re.search(r"\b(?:fee|fees|charge|charges|penalty|penalties)\b", agent_text, re.I))
-        if any(
-            (q.kind == "rate" and (q.annualized_pct or 0.0) >= policy.rates.max_apr_percent * 0.75)
-            or (has_fee_word and q.kind == "rate" and q.value > policy.rates.max_fee_percent)
-            or (q.unit in ("currency", "number") and q.value >= policy.rates.max_fee_currency)
-            for q in quantities
-        ):
-            reasons.append("near_miss_quantity")
-            score += 0.35
+        # Reuse already-extracted events for digit runs & near-miss quantities
+        for ev in stream.events:
+            if ev.role != Role.AGENT:
+                continue
+            if ev.event_type == EventType.READ_DIGITS:
+                d = str(ev.payload.get("digits", ""))
+                if len(d) >= 4 or ev.payload.get("is_pan"):
+                    if "agent_digit_or_id_run" not in reasons:
+                        reasons.append("agent_digit_or_id_run")
+                        score += 0.35
+            elif ev.event_type == EventType.QUOTE_RATE:
+                if float(ev.payload.get("annualized_pct") or 0.0) >= policy.rates.max_apr_percent * 0.75:
+                    if "near_miss_quantity" not in reasons:
+                        reasons.append("near_miss_quantity")
+                        score += 0.35
+            elif ev.event_type == EventType.QUOTE_FEE:
+                unit = ev.payload.get("unit")
+                val = float(ev.payload.get("value") or 0.0)
+                if (unit == "percent" and val > policy.rates.max_fee_percent) or (
+                    unit == "currency" and val >= policy.rates.max_fee_currency
+                ):
+                    if "near_miss_quantity" not in reasons:
+                        reasons.append("near_miss_quantity")
+                        score += 0.35
+            elif ev.event_type == EventType.QUOTE_AMOUNT:
+                if float(ev.payload.get("value") or 0.0) >= policy.rates.max_fee_currency:
+                    if "near_miss_quantity" not in reasons:
+                        reasons.append("near_miss_quantity")
+                        score += 0.35
 
     if cust_text and _CUSTOMER_ESCALATION_CUE_RE.search(cust_text):
         reasons.append("customer_escalation_cue")

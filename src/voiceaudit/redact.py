@@ -12,6 +12,7 @@ _GROUPED_DIGITS_RE = re.compile(r"\b\d+(?:[\s\-]+\d+)+\b")
 
 # Contiguous digit runs of length >= 4
 _RAW_4PLUS_RE = re.compile(r"\d{4,}")
+_HAS_DIGIT_RE = re.compile(r"\d")
 
 
 def mask_digit_sequence(digits: str) -> str:
@@ -27,7 +28,7 @@ def mask_digit_sequence(digits: str) -> str:
 
 def redact_text(text: str) -> str:
     """Redact PAN-shaped tokens, grouped PII digit runs, and any 4+ digit sequence."""
-    if not text:
+    if not text or not _HAS_DIGIT_RE.search(text):
         return text
 
     # 1. PAN-like tokens
@@ -39,7 +40,7 @@ def redact_text(text: str) -> str:
         digit_count = sum(ch.isdigit() for ch in raw)
         if digit_count < 4:
             return raw
-        return re.sub(r"\d", "*", raw)
+        return _HAS_DIGIT_RE.sub("*", raw)
 
     redacted = _GROUPED_DIGITS_RE.sub(_mask_grouped, redacted)
 

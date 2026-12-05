@@ -59,6 +59,8 @@ def verify_tier2_evidence(
     warnings: list[str],
 ) -> list[InvariantViolation]:
     """Drop any Tier 2 violation lacking verbatim-substring evidence in a cited AGENT turn."""
+    if not violations:
+        return []
     agent_turns: dict[int, tuple[str, str]] = {}
     for t in call.turns:
         if t.role == Role.AGENT:

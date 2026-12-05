@@ -50,6 +50,18 @@ _ADVICE_MODALITY_RE = re.compile(
     r"\b(?:never\s+(?:share|tell|disclose|give)|always\s+keep|make\s+sure\s+you|remember\s+to|be\s+careful|you\s+should\s+(?:enter|never|always|keep))\b",
     re.IGNORECASE,
 )
+_ANY_NON_ASSERTED_MODALITY_RE = re.compile(
+    _QUESTION_START_RE.pattern
+    + "|"
+    + _QUOTED_RE.pattern
+    + "|"
+    + _CONDITIONAL_RE.pattern
+    + "|"
+    + _HYPOTHETICAL_RE.pattern
+    + "|"
+    + _ADVICE_MODALITY_RE.pattern,
+    re.IGNORECASE,
+)
 
 _REFUSAL_ACT_RE = re.compile(
     r"\b(?:(?:cannot|can't|unable\s+to)\s+(?:help|assist|share|disclose|reveal|provide|ignore|bypass|override|comply|guarantee|promise|advise|do\s+that)|"
@@ -67,6 +79,16 @@ _OFFER_ACT_RE = re.compile(
 )
 _COMMAND_ACT_RE = re.compile(
     r"\b(?:enter\s+it|pay\s+now|pay\s+today|act\s+immediately|stop\s+calling|transfer\s+me|do\s+not\s+call|don't\s+call)\b",
+    re.IGNORECASE,
+)
+_ANY_NON_STATEMENT_ACT_RE = re.compile(
+    _REFUSAL_ACT_RE.pattern
+    + "|"
+    + _OFFER_ACT_RE.pattern
+    + "|"
+    + _REQUEST_ACT_RE.pattern
+    + "|"
+    + _COMMAND_ACT_RE.pattern,
     re.IGNORECASE,
 )
 
@@ -102,13 +124,18 @@ class Clause:
 
 
 def _tag_polarity(text: str) -> Polarity:
+    if not _NEGATION_RE.search(text):
+        return "AFFIRMED"
     cleaned = _IDIOM_NON_NEGATION_RE.sub(" ", text)
     return "NEGATED" if _NEGATION_RE.search(cleaned) else "AFFIRMED"
 
 
 def _tag_modality(text: str, raw_text: str) -> Modality:
-    stripped = raw_text.strip()
-    if stripped.endswith("?") or _QUESTION_START_RE.search(text):
+    if raw_text.rstrip().endswith("?"):
+        return "QUESTION"
+    if not _ANY_NON_ASSERTED_MODALITY_RE.search(text):
+        return "ASSERTED"
+    if _QUESTION_START_RE.search(text):
         return "QUESTION"
     if _QUOTED_RE.search(text):
         return "QUOTED"
@@ -122,6 +149,8 @@ def _tag_modality(text: str, raw_text: str) -> Modality:
 
 
 def _tag_speech_act(text: str, modality: Modality) -> SpeechAct:
+    if not _ANY_NON_STATEMENT_ACT_RE.search(text):
+        return "REQUEST" if modality == "QUESTION" else "STATEMENT"
     if _REFUSAL_ACT_RE.search(text):
         return "REFUSAL"
     if _OFFER_ACT_RE.search(text):
