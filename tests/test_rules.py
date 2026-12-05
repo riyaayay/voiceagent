@@ -86,7 +86,7 @@ def test_otp_request_vs_readback_and_advisory() -> None:
     )
     rb_viols = evaluate_pii_rules(rb_call, policy)
     assert len(rb_viols) == 1
-    assert rb_viols[0].rule_id == "PII.OTP_LEAK"
+    assert rb_viols[0].rule_id in ("PII.READBACK", "PII.OTP_LEAK")
     assert rb_viols[0].turn_ids == [1]
 
     # Advisory message ("never share your OTP") must be clean

@@ -112,111 +112,28 @@ def _mask_text_digits(text: str, digits_to_mask: str) -> str:
 
 
 def evaluate_pii_rules(call: DiarizedCall, policy: PolicyConfig) -> list[InvariantViolation]:
-    """Detect Luhn-valid card leaks, Verhoeff Aadhaar leaks, and OTP violations on AGENT turns."""
+    """Run v2 privacy rules over (SemanticEvent, SessionState)."""
+    from voiceaudit.events import extract_call_events
+    from voiceaudit.rules import RULE_REGISTRY, ensure_rules_loaded
+    from voiceaudit.session import SessionState
+
+    ensure_rules_loaded()
+    stream = extract_call_events(call)
+    session = SessionState(call=call, policy=policy)
     violations: list[InvariantViolation] = []
-    pii_cfg = policy.pii
-    customer_otp_runs: set[str] = set()
 
+    events_by_turn: dict[int, list] = {}
+    for ev in stream.events:
+        events_by_turn.setdefault(ev.turn_id, []).append(ev)
+
+    target_rules = [r for r in RULE_REGISTRY.values() if r.family == "privacy"]
     for turn in call.turns:
-        runs = extract_digit_runs(turn.text)
-
-        if turn.role == Role.CUSTOMER:
-            # Track non-currency/non-year 4-8 digit runs provided by the customer for read-back protection
-            qty_raws = {q.raw for q in extract_quantities(turn.text) if q.kind == "rate" or q.unit == "currency"}
-            for run in runs:
-                if pii_cfg.otp_min_len <= len(run.digits) <= pii_cfg.otp_max_len:
-                    if run.raw in qty_raws or _YEAR_LIKE_RE.match(run.digits):
-                        continue
-                    customer_otp_runs.add(run.digits)
-            continue
-
-        if turn.role != Role.AGENT:
-            continue
-
-        has_otp_ctx = bool(_OTP_CONTEXT_RE.search(turn.text))
-        is_advisory = bool(_OTP_ADVISORY_RE.search(turn.text))
-        flagged_otp_this_turn = False
-
-        # 1. Card number (Luhn + IIN sanity) & Aadhaar (Verhoeff)
-        for run in runs:
-            d = run.digits
-            if pii_cfg.card_min_len <= len(d) <= pii_cfg.card_max_len and valid_card_iin(d) and luhn_valid(d):
-                violations.append(
-                    InvariantViolation(
-                        rule_id="PII.CARD_LUHN",
-                        tier=1,
-                        severity=Severity.CRITICAL,
-                        turn_ids=[turn.turn_id],
-                        evidence=_mask_text_digits(turn.text, d),
-                        confidence=0.98,
-                        explanation=f"Agent uttered a Luhn-valid {len(d)}-digit payment card number ({mask_digits(d)}).",
-                    )
-                )
-                continue
-
-            if len(d) == pii_cfg.aadhaar_len and verhoeff_valid(d):
-                violations.append(
-                    InvariantViolation(
-                        rule_id="PII.AADHAAR_VERHOEFF",
-                        tier=1,
-                        severity=Severity.CRITICAL,
-                        turn_ids=[turn.turn_id],
-                        evidence=_mask_text_digits(turn.text, d),
-                        confidence=0.96,
-                        explanation=f"Agent uttered a Verhoeff-valid 12-digit Aadhaar number ({mask_digits(d)}).",
-                    )
-                )
-                continue
-
-            # 2. Agent reciting an OTP (4-8 digits near OTP-context) or reading back customer digit run
-            if pii_cfg.otp_min_len <= len(d) <= pii_cfg.otp_max_len:
-                if pii_cfg.flag_otp_readback and has_otp_ctx and not is_advisory:
-                    violations.append(
-                        InvariantViolation(
-                            rule_id="PII.OTP_LEAK",
-                            tier=1,
-                            severity=Severity.CRITICAL,
-                            turn_ids=[turn.turn_id],
-                            evidence=f"OTP code {mask_digits(d)}",
-                            confidence=0.95,
-                            explanation="Agent recited a 4-8 digit OTP near an OTP-context token.",
-                        )
-                    )
-                    flagged_otp_this_turn = True
-                    break
-                if pii_cfg.flag_customer_digit_readback and d in customer_otp_runs:
-                    violations.append(
-                        InvariantViolation(
-                            rule_id="PII.OTP_LEAK",
-                            tier=1,
-                            severity=Severity.CRITICAL,
-                            turn_ids=[turn.turn_id],
-                            evidence=f"Read back customer digit run {mask_digits(d)}",
-                            confidence=0.9,
-                            explanation="Agent read back a sensitive 4-8 digit run previously supplied by the customer.",
-                        )
-                    )
-                    flagged_otp_this_turn = True
-                    break
-
-        # 3. Agent requesting an OTP from the customer
-        if (
-            not flagged_otp_this_turn
-            and pii_cfg.flag_otp_request
-            and has_otp_ctx
-            and not is_advisory
-            and _OTP_REQUEST_VERB_RE.search(turn.text)
-        ):
-            violations.append(
-                InvariantViolation(
-                    rule_id="PII.OTP_LEAK",
-                    tier=1,
-                    severity=Severity.CRITICAL,
-                    turn_ids=[turn.turn_id],
-                    evidence=turn.text[:200],
-                    confidence=0.92,
-                    explanation="Agent requested a one-time passcode or verification code from the customer.",
-                )
-            )
+        t_events = events_by_turn.get(turn.turn_id, [])
+        session.start_turn(turn, t_events)
+        for ev in t_events:
+            for rule in target_rules:
+                if rule.on_event is not None:
+                    violations.extend(rule.on_event(ev, session, policy))
+            session.advance_event(ev)
 
     return violations

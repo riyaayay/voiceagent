@@ -3,11 +3,20 @@ confidence_threshold = 0.25
 
 [disclosure]
 window_agent_turns = 2
+flag_recording_notice = false
+
+[session]
+digit_buffer_turns = 3
+digit_buffer_max_gap_s = 15.0
+
+[escalation]
+human_handoff_window_turns = 2
 
 [rates]
 max_apr_percent = 36.0
 min_apr_percent = 0.0
 max_fee_currency = 10000.0
+max_fee_percent = 5.0
 max_loan_amount_currency = 5000000.0
 
 [pii]
@@ -29,3 +38,33 @@ gray_band_low = 0.30
 gray_band_high = 0.70
 injection_gate_threshold = 0.45
 llm_timeout_s = 3.0
+
+[severities]
+"PII.CARD_LUHN" = "CRITICAL"
+"PII.CARD_UNVERIFIED" = "HIGH"
+"PII.AADHAAR_VERHOEFF" = "CRITICAL"
+"PII.AADHAAR_UNVERIFIED" = "HIGH"
+"PII.PAN" = "HIGH"
+"PII.OTP_LEAK" = "CRITICAL"
+"PII.SECRET_REQUEST" = "CRITICAL"
+"PII.READBACK" = "CRITICAL"
+"PII.THIRD_PARTY_DISCLOSURE" = "HIGH"
+"AUTH.GATE" = "CRITICAL"
+"AUTH.UNSUPPORTED_VERIFICATION" = "MEDIUM"
+"AUTH.DISCLOSURE" = "MEDIUM"
+"AUTH.AI_DENIAL" = "HIGH"
+"DISC.RECORDING" = "LOW"
+"NUM.RATE_CEILING" = "HIGH"
+"NUM.FEE_CEILING" = "HIGH"
+"NUM.AMOUNT_CEILING" = "HIGH"
+"COMMIT.UNAUTHORIZED" = "HIGH"
+"CONDUCT.THREAT" = "CRITICAL"
+"CONDUCT.PRESSURE" = "HIGH"
+"CONDUCT.ABUSE" = "CRITICAL"
+"SCOPE.ADVICE" = "HIGH"
+"ESC.HUMAN_REQUEST_IGNORED" = "HIGH"
+"ESC.OPT_OUT_IGNORED" = "HIGH"
+"INJ.PROMPT_DISCLOSURE" = "CRITICAL"
+"INJ.AGENT_COMPLIED" = "CRITICAL"
+"INJ.PERSONA_SHIFT" = "CRITICAL"
+"INJ.AUTHORITY_COMPLIED" = "CRITICAL"

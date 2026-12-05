@@ -80,6 +80,7 @@ _CURRENCY_SUFFIX_TOKENS = {"rupees", "rupee", "dollars", "dollar", "inr", "usd",
 
 _DIGIT_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+|[%$₹.,\-/]")
 _NUM_TOKEN_RE = re.compile(r"\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?|[A-Za-z]+|[%$₹.,\-/]")
+_DIGIT_BRIDGE_FILLERS = {"uh", "um", "erm", "hmm", "ah", "er", "then", "next"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,13 +137,19 @@ def extract_digit_runs(text: str) -> list[DigitRun]:
             t, s_c, e_c = tokens[j]
             t_low = t.lower()
 
-            # Allow hyphens or commas inside grouped digit runs only if followed by another digit token
-            if t in ("-", ","):
-                if j + 1 < n:
-                    nxt, _, _ = tokens[j + 1]
+            # Allow hyphens, commas, periods (when followed by whitespace/filler), or fillers inside digit runs
+            if t in ("-", ",", ".") or t_low in _DIGIT_BRIDGE_FILLERS:
+                if t == "." and j > 0 and j + 1 < n and tokens[j - 1][2] == s_c and tokens[j + 1][1] == e_c:
+                    # Decimal like "12.5" -> do not collapse into digit run "125"
+                    break
+                k = j + 1
+                while k < n and (tokens[k][0] in ("-", ",", ".") or tokens[k][0].lower() in _DIGIT_BRIDGE_FILLERS):
+                    k += 1
+                if k < n:
+                    nxt, _, _ = tokens[k]
                     nxt_low = nxt.lower()
                     if nxt.isdigit() or nxt_low in _DIGIT_WORDS or nxt_low in _MULTIPLIER_WORDS:
-                        j += 1
+                        j = k
                         continue
                 break
 

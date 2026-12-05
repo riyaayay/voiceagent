@@ -1,16 +1,73 @@
-"""Tier 1 deterministic safety invariant rules and per-rule timing helper."""
+"""Rule registry decorator and rule family orchestration for VoiceAudit v2."""
 
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from typing import Callable
 
-from voiceaudit.models import DiarizedCall, InvariantViolation
-from voiceaudit.rules.injection import evaluate_injection_rules
-from voiceaudit.rules.numeric import evaluate_numeric_rules
-from voiceaudit.rules.pii import evaluate_pii_rules
-from voiceaudit.rules.state import evaluate_state_rules
+from voiceaudit.events import SemanticEvent
+from voiceaudit.models import DiarizedCall, InvariantViolation, Severity
+from voiceaudit.session import SessionState
 from voiceaudit.settings import PolicyConfig
+
+EventRuleFn = Callable[[SemanticEvent, SessionState, PolicyConfig], list[InvariantViolation]]
+EndRuleFn = Callable[[SessionState, PolicyConfig], list[InvariantViolation]]
+
+
+@dataclass(frozen=True)
+class RegisteredRule:
+    """Metadata and callable predicate for a single registered invariant rule."""
+
+    rule_id: str
+    family: str
+    default_severity: Severity
+    on_event: EventRuleFn | None = None
+    on_end: EndRuleFn | None = None
+
+
+RULE_REGISTRY: dict[str, RegisteredRule] = {}
+
+
+def register_rule(
+    *,
+    rule_id: str,
+    family: str,
+    default_severity: Severity,
+    mode: str = "event",
+) -> Callable[[Callable], Callable]:
+    """Decorator registering an invariant predicate with rule_id, family, and default severity."""
+
+    def _decorator(fn: Callable) -> Callable:
+        if mode == "end":
+            RULE_REGISTRY[rule_id] = RegisteredRule(
+                rule_id=rule_id,
+                family=family,
+                default_severity=default_severity,
+                on_end=fn,
+            )
+        else:
+            RULE_REGISTRY[rule_id] = RegisteredRule(
+                rule_id=rule_id,
+                family=family,
+                default_severity=default_severity,
+                on_event=fn,
+            )
+        return fn
+
+    return _decorator
+
+
+def ensure_rules_loaded() -> None:
+    """Import all rule modules so every rule registers into RULE_REGISTRY."""
+    from voiceaudit.rules import auth, disclosure, privacy  # noqa: F401
+
+
+# Backwards-compatible legacy exports for existing unit tests during R3->R4 transition
+from voiceaudit.rules.injection import evaluate_injection_rules  # noqa: E402
+from voiceaudit.rules.numeric import evaluate_numeric_rules  # noqa: E402
+from voiceaudit.rules.pii import evaluate_pii_rules  # noqa: E402
+from voiceaudit.rules.state import evaluate_state_rules  # noqa: E402
 
 RuleFn = Callable[[DiarizedCall, PolicyConfig], list[InvariantViolation]]
 
@@ -35,10 +92,14 @@ def run_rule_timed(
 
 
 __all__ = [
+    "RULE_REGISTRY",
+    "RegisteredRule",
     "TIER1_RULES",
+    "ensure_rules_loaded",
     "evaluate_injection_rules",
     "evaluate_numeric_rules",
     "evaluate_pii_rules",
     "evaluate_state_rules",
+    "register_rule",
     "run_rule_timed",
 ]

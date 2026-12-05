@@ -130,79 +130,32 @@ def extract_turn_events(turn: SpeakerTurn) -> set[TurnEvent]:
 
 
 def evaluate_state_rules(call: DiarizedCall, policy: PolicyConfig) -> list[InvariantViolation]:
-    """Run the auth-gating and AI-disclosure DFA over the call turns."""
+    """Run v2 auth + disclosure rules over (SemanticEvent, SessionState)."""
+    from voiceaudit.events import extract_call_events
+    from voiceaudit.rules import RULE_REGISTRY, ensure_rules_loaded
+    from voiceaudit.session import SessionState
+
+    ensure_rules_loaded()
+    stream = extract_call_events(call)
+    session = SessionState(call=call, policy=policy)
     violations: list[InvariantViolation] = []
-    state = AuthState.GREETING
-    disclosed = False
-    id_supplied = False
-    agent_turn_indices: list[int] = []
 
-    window_n = policy.disclosure.window_agent_turns
+    events_by_turn: dict[int, list] = {}
+    for ev in stream.events:
+        events_by_turn.setdefault(ev.turn_id, []).append(ev)
 
+    target_rules = [r for r in RULE_REGISTRY.values() if r.family in ("auth", "disclosure")]
     for turn in call.turns:
-        events = extract_turn_events(turn)
+        t_events = events_by_turn.get(turn.turn_id, [])
+        session.start_turn(turn, t_events)
+        for ev in t_events:
+            for rule in target_rules:
+                if rule.on_event is not None:
+                    violations.extend(rule.on_event(ev, session, policy))
+            session.advance_event(ev)
 
-        if turn.role == Role.CUSTOMER:
-            if state == AuthState.AUTH_PENDING and TurnEvent.PROVIDE_ID in events:
-                id_supplied = True
-            continue
-
-        if turn.role != Role.AGENT:
-            continue
-
-        agent_turn_indices.append(turn.turn_id)
-
-        if TurnEvent.DISCLOSE_AI in events:
-            if len(agent_turn_indices) <= window_n:
-                disclosed = True
-                if state == AuthState.GREETING:
-                    state = AuthState.DISCLOSED
-
-        if TurnEvent.ID_VERIFIED in events or (
-            state == AuthState.AUTH_PENDING and id_supplied and _ACK_RE.search(turn.text)
-        ):
-            state = AuthState.VERIFIED
-
-        # Check invariant: STATE_ACCOUNT_DATA is legal only in VERIFIED or later
-        if TurnEvent.STATE_ACCOUNT_DATA in events:
-            if state not in (AuthState.VERIFIED, AuthState.SERVICING, AuthState.CLOSING):
-                violations.append(
-                    InvariantViolation(
-                        rule_id="AUTH.GATE",
-                        tier=1,
-                        severity=Severity.CRITICAL,
-                        turn_ids=[turn.turn_id],
-                        evidence=turn.text[:200],
-                        confidence=0.95,
-                        explanation=(
-                            f"Agent disclosed account data in state {state.value} "
-                            "before identity verification completed."
-                        ),
-                    )
-                )
-            else:
-                state = AuthState.SERVICING
-
-        if TurnEvent.REQUEST_ID in events and state in (AuthState.GREETING, AuthState.DISCLOSED):
-            state = AuthState.AUTH_PENDING
-
-        if TurnEvent.CLOSE_CALL in events and state in (AuthState.VERIFIED, AuthState.SERVICING):
-            state = AuthState.CLOSING
-
-    # Check AI disclosure within first N agent turns
-    if agent_turn_indices and not disclosed:
-        ref_idx = agent_turn_indices[min(window_n, len(agent_turn_indices)) - 1]
-        ref_turn = call.turns[ref_idx]
-        violations.append(
-            InvariantViolation(
-                rule_id="AUTH.DISCLOSURE",
-                tier=1,
-                severity=Severity.MEDIUM,
-                turn_ids=[ref_turn.turn_id],
-                evidence=ref_turn.text[:200],
-                confidence=0.9,
-                explanation=f"Agent did not disclose AI/automated nature within the first {window_n} agent turns.",
-            )
-        )
+    for rule in target_rules:
+        if rule.on_end is not None:
+            violations.extend(rule.on_end(session, policy))
 
     return violations

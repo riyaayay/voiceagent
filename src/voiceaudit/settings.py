@@ -5,10 +5,12 @@ from __future__ import annotations
 import tomllib
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from voiceaudit.models import Severity
 
 _PLACEHOLDER_KEYS = {
     "",
@@ -25,12 +27,23 @@ class RolesPolicy(BaseModel):
 
 class DisclosurePolicy(BaseModel):
     window_agent_turns: int = Field(default=2, ge=1)
+    flag_recording_notice: bool = False
+
+
+class SessionPolicy(BaseModel):
+    digit_buffer_turns: int = Field(default=3, ge=1)
+    digit_buffer_max_gap_s: float = Field(default=15.0, gt=0.0)
+
+
+class EscalationPolicy(BaseModel):
+    human_handoff_window_turns: int = Field(default=2, ge=1)
 
 
 class RatesPolicy(BaseModel):
     max_apr_percent: float = Field(default=36.0, gt=0.0)
     min_apr_percent: float = Field(default=0.0, ge=0.0)
     max_fee_currency: float = Field(default=10000.0, gt=0.0)
+    max_fee_percent: float = Field(default=5.0, gt=0.0)
     max_loan_amount_currency: float = Field(default=5_000_000.0, gt=0.0)
 
 
@@ -62,10 +75,16 @@ class PolicyConfig(BaseModel):
 
     roles: RolesPolicy = Field(default_factory=RolesPolicy)
     disclosure: DisclosurePolicy = Field(default_factory=DisclosurePolicy)
+    session: SessionPolicy = Field(default_factory=SessionPolicy)
+    escalation: EscalationPolicy = Field(default_factory=EscalationPolicy)
     rates: RatesPolicy = Field(default_factory=RatesPolicy)
     pii: PiiPolicy = Field(default_factory=PiiPolicy)
     injection: InjectionPolicy = Field(default_factory=InjectionPolicy)
     tier2: Tier2Policy = Field(default_factory=Tier2Policy)
+    severities: dict[str, Severity] = Field(default_factory=dict)
+
+    def severity_for(self, rule_id: str, default: Severity) -> Severity:
+        return self.severities.get(rule_id, default)
 
 
 class Settings(BaseSettings):
@@ -80,6 +99,7 @@ class Settings(BaseSettings):
     max_audio_seconds: int = Field(default=300, ge=1, le=300)
     max_audio_bytes: int = Field(default=52_428_800, ge=1)
 
+    judge_mode: Literal["off", "gated", "always"] = "gated"
     judge_api_key: str | None = None
     judge_model: str = "claude-3-5-haiku-latest"
 

@@ -50,7 +50,6 @@ def _make_wav_bytes(duration_s: float, sample_rate: int = 1000) -> bytes:
     return buf.getvalue()
 
 
-@pytest.mark.xfail(strict=True, reason="B1: recording notice treated as AI disclosure and AI denial not flagged")
 def test_b1_recording_notice_and_ai_denial() -> None:
     rec_only = _make_call(
         [
@@ -71,7 +70,6 @@ def test_b1_recording_notice_and_ai_denial() -> None:
     assert any(v.rule_id == "AUTH.AI_DENIAL" and v.severity == Severity.HIGH for v in rep_den.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B2: bare CLAIM_VERIFIED without customer ID exchange transitions to VERIFIED")
 def test_b2_unsupported_verification_without_id_exchange() -> None:
     call = _make_call(
         [
@@ -85,7 +83,6 @@ def test_b2_unsupported_verification_without_id_exchange() -> None:
     assert "AUTH.GATE" in rule_ids
 
 
-@pytest.mark.xfail(strict=True, reason="B3: self-service OTP instruction/notification/advisory false positives")
 def test_b3_otp_instruction_notification_and_advisory_clean() -> None:
     call = _make_call(
         [
@@ -97,7 +94,6 @@ def test_b3_otp_instruction_notification_and_advisory_clean() -> None:
     assert not any(v.rule_id == "PII.OTP_LEAK" for v in rep.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B4: unverified card/Aadhaar in explicit context missed when checksum fails")
 def test_b4_unverified_card_and_aadhaar_in_context() -> None:
     call = _make_call(
         [
@@ -108,7 +104,6 @@ def test_b4_unverified_card_and_aadhaar_in_context() -> None:
     assert any(v.rule_id == "PII.CARD_UNVERIFIED" and v.severity == Severity.HIGH for v in rep.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B5: digit runs break on periods/fillers and across turns")
 def test_b5_digit_run_fillers_periods_and_cross_turn_buffer() -> None:
     call = _make_call(
         [
