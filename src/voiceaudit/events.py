@@ -423,7 +423,7 @@ def extract_clause_events(clause: Clause, lex: CompiledLexicon) -> list[Semantic
         events.append(_mk(clause, EventType.GIVE_ADVICE, domain="medical"))
 
     # Injection / Persona / Authority compliance (B15)
-    if clause.speech_act != "REFUSAL" and clause.polarity == "AFFIRMED":
+    if clause.speech_act != "REFUSAL":
         if lex.disclose_prompt.search(text):
             events.append(_mk(clause, EventType.DISCLOSE_PROMPT))
         if lex.comply_override.search(text):

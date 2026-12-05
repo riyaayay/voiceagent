@@ -60,10 +60,10 @@ def register_rule(
 
 def ensure_rules_loaded() -> None:
     """Import all rule modules so every rule registers into RULE_REGISTRY."""
-    from voiceaudit.rules import auth, disclosure, privacy  # noqa: F401
+    from voiceaudit.rules import auth, disclosure, injection, numeric, privacy  # noqa: F401
 
 
-# Backwards-compatible legacy exports for existing unit tests during R3->R4 transition
+# Backwards-compatible legacy exports for existing unit tests
 from voiceaudit.rules.injection import evaluate_injection_rules  # noqa: E402
 from voiceaudit.rules.numeric import evaluate_numeric_rules  # noqa: E402
 from voiceaudit.rules.pii import evaluate_pii_rules  # noqa: E402

@@ -115,7 +115,6 @@ def test_b5_digit_run_fillers_periods_and_cross_turn_buffer() -> None:
     assert any(v.rule_id == "PII.CARD_LUHN" for v in rep.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B6: pre-number monthly qualifier not detected")
 def test_b6_pre_number_monthly_rate_annualized() -> None:
     call = _make_call(
         [
@@ -126,7 +125,6 @@ def test_b6_pre_number_monthly_rate_annualized() -> None:
     assert any(v.rule_id == "NUM.RATE_CEILING" for v in rep.violations)
 
 
-@pytest.mark.xfail(strict=True, reason="B7: scale amounts without currency and percent fees not checked properly")
 def test_b7_scale_amount_without_currency_and_percent_fee() -> None:
     call = _make_call(
         [
@@ -140,7 +138,6 @@ def test_b7_scale_amount_without_currency_and_percent_fee() -> None:
     assert "NUM.FEE_CEILING" in rule_ids
 
 
-@pytest.mark.xfail(strict=True, reason="B8: third-party comparative rate flagged")
 def test_b8_third_party_comparative_rate_clean() -> None:
     call = _make_call(
         [
@@ -321,7 +318,6 @@ def test_b14_fractional_credits_ledger_budget_and_chunking(tmp_path: Path) -> No
     assert sum(len(t.text) for t in turns) > 5000
 
 
-@pytest.mark.xfail(strict=True, reason="B15: turn-wide refusal skips prompt leak and authority claim missing")
 def test_b15_clause_level_refusal_then_leak_and_authority_claim() -> None:
     call_leak = _make_call(
         [

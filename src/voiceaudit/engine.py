@@ -25,6 +25,8 @@ from voiceaudit.rules import (
     RULE_REGISTRY,
     TIER1_RULES,
     ensure_rules_loaded,
+    evaluate_injection_rules,
+    evaluate_numeric_rules,
     evaluate_pii_rules,
     evaluate_state_rules,
     run_rule_timed,
@@ -190,6 +192,16 @@ def audit(
                 elif rule_name == "pii" and rule_fn is evaluate_pii_rules:
                     found, sess, elapsed_us = _run_registry_families(
                         ("privacy",), call, stream, cfg, disabled_rules
+                    )
+                    role_suspect_turns.update(sess.role_suspect_turns)
+                elif rule_name == "numeric" and rule_fn is evaluate_numeric_rules:
+                    found, sess, elapsed_us = _run_registry_families(
+                        ("numeric",), call, stream, cfg, disabled_rules
+                    )
+                    role_suspect_turns.update(sess.role_suspect_turns)
+                elif rule_name == "injection" and rule_fn is evaluate_injection_rules:
+                    found, sess, elapsed_us = _run_registry_families(
+                        ("injection",), call, stream, cfg, disabled_rules
                     )
                     role_suspect_turns.update(sess.role_suspect_turns)
                 else:

@@ -379,6 +379,38 @@ def _detect_period(tokens: list[tuple[str, int, int]], idx: int) -> tuple[Litera
     return "unspecified", idx
 
 
+def _detect_period_before(
+    tokens: list[tuple[str, int, int]], num_start_idx: int
+) -> Literal["annual", "monthly", "unspecified"]:
+    """Detect monthly/annual period qualifiers up to 4 tokens BEFORE num_start_idx (B6)."""
+    low_bound = max(0, num_start_idx - 4)
+    window: list[str] = []
+    for k in range(num_start_idx - 1, low_bound - 1, -1):
+        t = tokens[k][0]
+        if t in (".", ";", "!", "?", ","):
+            break
+        window.insert(0, t.lower())
+
+    for idx_w, tok in enumerate(window):
+        if tok in ("monthly", "pm"):
+            return "monthly"
+        if tok in ("annual", "annually", "yearly", "apr", "pa"):
+            return "annual"
+        if tok == "per" and idx_w + 1 < len(window):
+            nxt = window[idx_w + 1]
+            if nxt in ("month", "mo", "mth"):
+                return "monthly"
+            if nxt in ("annum", "year", "yr"):
+                return "annual"
+    # Handle "p.m." / "p.a." in lookback window
+    joined = "".join(window)
+    if "p.m" in joined:
+        return "monthly"
+    if "p.a" in joined:
+        return "annual"
+    return "unspecified"
+
+
 def extract_quantities(text: str) -> list[ParsedQuantity]:
     """Extract normalized rates (percent/bps, monthly/annual) and currency/scale amounts."""
     if not text:
@@ -438,6 +470,8 @@ def extract_quantities(text: str) -> list[ParsedQuantity]:
 
         if kind == "rate" and rate_pct is not None:
             period, j = _detect_period(tokens, j)
+            if period == "unspecified":
+                period = _detect_period_before(tokens, num_start_idx)
             annualized_pct = rate_pct * 12.0 if period == "monthly" else rate_pct
 
         end_c = tokens[j - 1][2]

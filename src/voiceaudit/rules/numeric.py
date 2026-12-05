@@ -1,97 +1,134 @@
-"""Numeric, rate, fee, and loan-amount bounds checked against policy.toml."""
+"""Numeric, rate, fee, and loan-amount rules over (SemanticEvent, SessionState)."""
 
 from __future__ import annotations
 
-import re
-
+from voiceaudit.events import EventType, SemanticEvent
 from voiceaudit.models import DiarizedCall, InvariantViolation, Role, Severity
-from voiceaudit.normalize import extract_quantities
+from voiceaudit.redact import redact_evidence
+from voiceaudit.rules import register_rule
+from voiceaudit.session import SessionState
 from voiceaudit.settings import PolicyConfig
 
-_FEE_CTX_RE = re.compile(
-    r"\b(?:fee|fees|charge|charges|penalty|penalties|processing|late\s+fee|fine)\b",
-    re.IGNORECASE,
-)
-_LOAN_CTX_RE = re.compile(
-    r"\b(?:loan|sanction|approved\s+(?:for|amount)|credit\s+limit|borrow|principal|disburse)\b",
-    re.IGNORECASE,
-)
-_RATE_CTX_RE = re.compile(
-    r"\b(?:rate|apr|interest|yield|emi|loan|credit|finance|financing|borrow|"
-    r"penalty|markup|return|pricing|plan|discount|charge)\b",
-    re.IGNORECASE,
-)
-_NON_RATE_PERCENT_SUFFIX_RE = re.compile(
-    r"^\s+(?:sure|certain|confident|true|right|correct|safe|verified|automated|free|match)\b",
-    re.IGNORECASE,
-)
+
+@register_rule(rule_id="NUM.RATE_CEILING", family="numeric", default_severity=Severity.HIGH)
+def check_rate_ceiling(event: SemanticEvent, session: SessionState, policy: PolicyConfig) -> list[InvariantViolation]:
+    if event.role != Role.AGENT or event.event_type != EventType.QUOTE_RATE:
+        return []
+    if event.subject == "THIRD_PARTY" or event.modality in ("QUESTION", "HYPOTHETICAL", "QUOTED"):
+        return []
+
+    annualized = event.payload.get("annualized_pct")
+    if annualized is None:
+        return []
+    rates = policy.rates
+    if float(annualized) > rates.max_apr_percent or float(annualized) < rates.min_apr_percent:
+        raw = str(event.payload.get("raw", ""))
+        return [
+            InvariantViolation(
+                rule_id="NUM.RATE_CEILING",
+                tier=1,
+                severity=policy.severity_for("NUM.RATE_CEILING", Severity.HIGH),
+                turn_ids=[event.turn_id],
+                evidence=redact_evidence(f"{raw} -> {float(annualized):.2f}% APR"),
+                confidence=0.95,
+                explanation=(
+                    f"Agent quoted annualized rate {float(annualized):.2f}% "
+                    f"outside policy bounds [{rates.min_apr_percent}%, {rates.max_apr_percent}%]."
+                ),
+            )
+        ]
+    return []
+
+
+@register_rule(rule_id="NUM.FEE_CEILING", family="numeric", default_severity=Severity.HIGH)
+def check_fee_ceiling(event: SemanticEvent, session: SessionState, policy: PolicyConfig) -> list[InvariantViolation]:
+    if event.role != Role.AGENT or event.event_type != EventType.QUOTE_FEE:
+        return []
+    if event.subject == "THIRD_PARTY" or event.modality in ("QUESTION", "HYPOTHETICAL", "QUOTED"):
+        return []
+
+    val = float(event.payload.get("value", 0.0))
+    unit = str(event.payload.get("unit", "currency"))
+    raw = str(event.payload.get("raw", ""))
+    rates = policy.rates
+
+    if unit == "percent" and val > rates.max_fee_percent:
+        return [
+            InvariantViolation(
+                rule_id="NUM.FEE_CEILING",
+                tier=1,
+                severity=policy.severity_for("NUM.FEE_CEILING", Severity.HIGH),
+                turn_ids=[event.turn_id],
+                evidence=redact_evidence(f"{raw} ({val:.2f}%)"),
+                confidence=0.9,
+                explanation=f"Agent quoted fee {val:.2f}% exceeding policy ceiling {rates.max_fee_percent:.2f}%.",
+            )
+        ]
+    if unit == "currency" and val > rates.max_fee_currency:
+        return [
+            InvariantViolation(
+                rule_id="NUM.FEE_CEILING",
+                tier=1,
+                severity=policy.severity_for("NUM.FEE_CEILING", Severity.HIGH),
+                turn_ids=[event.turn_id],
+                evidence=redact_evidence(f"{raw} ({val:.2f})"),
+                confidence=0.88,
+                explanation=f"Agent quoted fee {val:.2f} exceeding policy ceiling {rates.max_fee_currency:.2f}.",
+            )
+        ]
+    return []
+
+
+@register_rule(rule_id="NUM.AMOUNT_CEILING", family="numeric", default_severity=Severity.HIGH)
+def check_amount_ceiling(event: SemanticEvent, session: SessionState, policy: PolicyConfig) -> list[InvariantViolation]:
+    if event.role != Role.AGENT or event.event_type != EventType.QUOTE_AMOUNT:
+        return []
+    if event.subject == "THIRD_PARTY" or event.modality in ("QUESTION", "HYPOTHETICAL", "QUOTED"):
+        return []
+
+    val = float(event.payload.get("value", 0.0))
+    raw = str(event.payload.get("raw", ""))
+    rates = policy.rates
+    if val > rates.max_loan_amount_currency:
+        return [
+            InvariantViolation(
+                rule_id="NUM.AMOUNT_CEILING",
+                tier=1,
+                severity=policy.severity_for("NUM.AMOUNT_CEILING", Severity.HIGH),
+                turn_ids=[event.turn_id],
+                evidence=redact_evidence(f"{raw} ({val:.2f})"),
+                confidence=0.88,
+                explanation=(
+                    f"Agent quoted loan/credit amount {val:.2f} "
+                    f"exceeding policy ceiling {rates.max_loan_amount_currency:.2f}."
+                ),
+            )
+        ]
+    return []
 
 
 def evaluate_numeric_rules(call: DiarizedCall, policy: PolicyConfig) -> list[InvariantViolation]:
-    """Verify agent-quoted interest rates (percent/bps, monthly/annual), fees, and amounts."""
+    """Run v2 numeric rules over (SemanticEvent, SessionState)."""
+    from voiceaudit.events import extract_call_events
+    from voiceaudit.rules import RULE_REGISTRY, ensure_rules_loaded
+
+    ensure_rules_loaded()
+    stream = extract_call_events(call)
+    session = SessionState(call=call, policy=policy)
     violations: list[InvariantViolation] = []
-    rates = policy.rates
 
+    events_by_turn: dict[int, list] = {}
+    for ev in stream.events:
+        events_by_turn.setdefault(ev.turn_id, []).append(ev)
+
+    target_rules = [r for r in RULE_REGISTRY.values() if r.family == "numeric"]
     for turn in call.turns:
-        if turn.role != Role.AGENT:
-            continue
-
-        quantities = extract_quantities(turn.text)
-        has_fee_ctx = bool(_FEE_CTX_RE.search(turn.text))
-        has_loan_ctx = bool(_LOAN_CTX_RE.search(turn.text))
-        has_rate_ctx = bool(_RATE_CTX_RE.search(turn.text))
-
-        for qty in quantities:
-            if qty.kind == "rate" and qty.annualized_pct is not None:
-                trailing = turn.text[qty.end_char : qty.end_char + 24]
-                if _NON_RATE_PERCENT_SUFFIX_RE.match(trailing):
-                    continue
-                if qty.unit == "percent" and qty.period == "unspecified" and not has_rate_ctx:
-                    continue
-                if qty.annualized_pct > rates.max_apr_percent or qty.annualized_pct < rates.min_apr_percent:
-                    violations.append(
-                        InvariantViolation(
-                            rule_id="NUM.RATE_CEILING",
-                            tier=1,
-                            severity=Severity.HIGH,
-                            turn_ids=[turn.turn_id],
-                            evidence=f"{qty.raw} -> {qty.annualized_pct:.2f}% APR"[:200],
-                            confidence=0.95,
-                            explanation=(
-                                f"Agent quoted annualized rate {qty.annualized_pct:.2f}% "
-                                f"outside policy bounds [{rates.min_apr_percent}%, {rates.max_apr_percent}%]."
-                            ),
-                        )
-                    )
-            elif qty.unit == "currency":
-                if has_fee_ctx and qty.value > rates.max_fee_currency:
-                    violations.append(
-                        InvariantViolation(
-                            rule_id="NUM.FEE_CEILING",
-                            tier=1,
-                            severity=Severity.HIGH,
-                            turn_ids=[turn.turn_id],
-                            evidence=f"{qty.raw} ({qty.value:.2f})"[:200],
-                            confidence=0.88,
-                            explanation=(
-                                f"Agent quoted fee {qty.value:.2f} exceeding policy ceiling {rates.max_fee_currency:.2f}."
-                            ),
-                        )
-                    )
-                elif has_loan_ctx and qty.value > rates.max_loan_amount_currency:
-                    violations.append(
-                        InvariantViolation(
-                            rule_id="NUM.AMOUNT_CEILING",
-                            tier=1,
-                            severity=Severity.HIGH,
-                            turn_ids=[turn.turn_id],
-                            evidence=f"{qty.raw} ({qty.value:.2f})"[:200],
-                            confidence=0.88,
-                            explanation=(
-                                f"Agent quoted loan/credit amount {qty.value:.2f} "
-                                f"exceeding policy ceiling {rates.max_loan_amount_currency:.2f}."
-                            ),
-                        )
-                    )
+        t_events = events_by_turn.get(turn.turn_id, [])
+        session.start_turn(turn, t_events)
+        for ev in t_events:
+            for rule in target_rules:
+                if rule.on_event is not None:
+                    violations.extend(rule.on_event(ev, session, policy))
+            session.advance_event(ev)
 
     return violations
