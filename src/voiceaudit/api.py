@@ -51,10 +51,13 @@ def _parse_multipart_upload(
             raw_payload = part.get_payload()
             payload = raw_payload.encode("utf-8") if isinstance(raw_payload, str) else b""
 
-        if field_name == "file" or (part_filename is not None and audio_bytes is None):
+        if field_name in ("file", "audio", "upload") and audio_bytes is None:
             audio_bytes = payload
             if part_filename:
                 filename = part_filename
+        elif part_filename is not None and audio_bytes is None:
+            audio_bytes = payload
+            filename = part_filename
         elif field_name == "agent_label":
             val = payload.decode("utf-8", errors="replace").strip()
             agent_label = val or None

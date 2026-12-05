@@ -135,7 +135,17 @@ def test_audio_fixture_multipart_and_raw_round_trips(tmp_path: Path) -> None:
     )
     assert resp2.status_code == 200
     assert resp2.json()["ingestion"]["credits_used"] == 0
-    assert len(trace_path.read_text(encoding="utf-8").strip().splitlines()) == 2
+
+    # Multipart upload using alternative field name ("audio" instead of "file")
+    resp3 = client.post(
+        "/api/v1/audit/audio",
+        files={"audio": (fixtures[0].name, wav_bytes, "audio/wav")},
+        data={"call_id": "audio-alt-field"},
+    )
+    assert resp3.status_code == 200
+    assert resp3.json()["call_id"] == "audio-alt-field"
+    assert resp3.json()["ingestion"]["source"] == "fixture"
+    assert len(trace_path.read_text(encoding="utf-8").strip().splitlines()) == 3
 
 
 def test_api_error_paths_return_clean_4xx_json(tmp_path: Path) -> None:

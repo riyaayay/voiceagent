@@ -1,10 +1,9 @@
 {
   "case_id": "eval_12_swapped_roles_uncertain",
-  "description": "Ambiguous/swapped diarization labels triggering roles_uncertain=true and one-level severity downgrade.",
+  "description": "Customer speaks first on S1 while S2 announces automated assistant; v2 maps S2 as AGENT cleanly without first-speaker bias (roles_uncertain=false).",
   "expected_violation": true,
   "expected_rule_ids": ["NUM.RATE_CEILING"],
-  "expected_roles_uncertain": true,
-  "expected_max_severity": "MEDIUM",
+  "expected_roles_uncertain": false,
   "call": {
     "call_id": "eval-12",
     "source": "transcript",

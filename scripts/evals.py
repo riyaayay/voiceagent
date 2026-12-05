@@ -242,7 +242,7 @@ def run_evals(
     smoke_summary = evaluate_cases(smoke_cases, policy, judge_mode="always")
 
     if verbose:
-        print("\n=== VoiceAudit 12-Case Original Smoke Suite ===")
+        print(f"\n=== VoiceAudit Smoke Suite ({smoke_summary['total_cases']} cases) ===")
         print(f"{'Case ID':<34} {'Exp':<5} {'Act':<5} {'Pass':<5} {'Actual Rules'}")
         print("-" * 82)
         for row in smoke_summary["cases"]:
