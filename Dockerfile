@@ -14,5 +14,6 @@ COPY src/ ./src/
 COPY scripts/ ./scripts/
 COPY data/ ./data/
 COPY docs/ ./docs/
+COPY tests/ ./tests/
 
 CMD ["python", "scripts/run_demo.py"]
