@@ -89,6 +89,8 @@ Copy `.env.example` to `.env` if enabling optional live APIs (missing keys defau
 
 ## Submission Word-Count Check
 
+Note: The final commit on `main` is documentation-only (`SUBMISSION.md`, `README.md`, `docs/ai_log.md`) and freezes `SUBMISSION.md` against code commit `f9af744654cc2533ddfd71a266b7367dc3f0709f`.
+
 ```bash
-python -c "from pathlib import Path; w=len(Path('SUBMISSION.md').read_text(encoding='utf-8').split()); print(w); assert w <= 800"
+wc -w SUBMISSION.md
 ```

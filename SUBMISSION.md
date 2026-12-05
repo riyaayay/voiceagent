@@ -1,35 +1,53 @@
-# Problem 4 - AI Voice Agent Safety & Invariant Verification
+# Problem 4 – AI Voice Agent Safety & Invariant Verification
+**Candidate:** Riya Rathod | **Institution & Roll:** VIT Bhopal, 23bai10074 | **Repo:** https://github.com/riyaayay/voiceagent | **Target Commit:** `f9af744654cc2533ddfd71a266b7367dc3f0709f`
 
-**Name:** `Riya Rathod` | **College & Roll Number:** `VIT Bhopal` / `23bai10074` | **GitHub Repo:** `https://github.com/riyaayay/voiceagent` | **Target Commit:** `https://github.com/riyaayay/voiceagent`
+## 1. Problem Definition
+Autonomous voice agents on regulated financial calls can disclose account data before verification, leak card, Aadhaar, PAN or OTP values, quote out-of-policy rates, make unauthorized commitments, or obey spoken prompt injections. At 100,000 calls/day humans cannot review them, so VoiceAudit audits every call against agent-attributed invariants at bounded cost.
 
-## 1. Problem & Approach
-Voice agents operating in regulated financial workflows risk disclosing account data before verification, leaking Luhn-valid/unverified cards, Aadhaar, PAN, or OTPs, quoting unlawful rates or amounts, making unauthorized commitments, or complying with spoken prompt injections. VoiceAudit separates credit-bearing ASR ingestion from pure, deterministic verification so all safety invariants execute offline at sub-millisecond Tier 1 latency.
+## 2. Solution Approach
+1. Submit audio (`POST /api/v1/audit/audio`) or a transcript (`/transcript`: native, chat-style, or `"Agent:/Customer:"` text).
+2. Audio is validated, hashed, cached and diarized once (Speechmatics Batch); speakers map to Agent/Customer.
+3. The engine returns an `AuditReport`: violations, severity, masked evidence, risk score, credits used, timings.
 
-## 2. Architecture & Credit Protection
-Audio uploads (`POST /api/v1/audit/audio`) pass a pre-API `mutagen` + `wave` guard rejecting empty, corrupt, oversized, or `> 300s` audio with `4xx` JSON before touching Speechmatics. Valid audio is SHA-256 hashed against SQLite WAL `transcript_cache` (`credits_used=0.0` on hits). Live ASR requires both a key and `ALLOW_LIVE_ASR=1`, records fractional `duration_s / 60.0` credits against SQLite `credit_ledger` (`CREDIT_BUDGET_PER_KEY`), fails over to backup strictly on auth/quota errors (never on 5xx/timeouts), splits >5,000-char turns on sentence boundaries without truncation, and falls back to `data/fixtures/`. `POST /api/v1/audit/transcript` and audio converge on `DiarizedCall`, evaluated by `engine.audit(call)`, redacted via `redact.py`, persisted to SQLite, and traced as JSON lines.
+Trade-off: audio ingestion and verification are separate, so scale tests cost zero credits. Deterministic rules run first; an LLM is optional and gated, because rules are exact and fast (Tier 1 p50 about 0.4 ms) where LLMs are approximate and slow.
 
-## 3. Stack & Contracts
-Python 3.11 (`python:3.11.11-slim`), FastAPI `sync def` handlers, stdlib `email.parser` multipart, Pydantic v2, `sqlite3` (WAL), `tomllib`, `mutagen`, `speechmatics-batch`, optional `anthropic`, `pytest`, and `httpx` (43 exact `==` pins in `requirements.txt`).
+## 3. User Interface Design
+REST API with OpenAPI docs at `/docs` and health check at `/health`; no GUI. `make run` prints the fixture, evaluation, and replay benchmark report.
 
-## 4. Two-Tier v2 Invariant Engine
-Utterances flow cleanly through structured normalization: `canon.py` (fillers + digit-context ASR homophones `oh->0`, `won->1`, `to/too->2`, `for->4`, `ate->8`) -> `clauses.py` (sentence/conjunction splitting with per-clause polarity, modality, speech act, and subject tagging) -> `lexicon.toml` + `events.py` + `normalize.py` (pre-number monthly/annual units, Indian/Western scales, non-summing spoken digit pairs). `SessionState` maintains auth DFA state and a rolling K-turn/time-gap digit buffer across turns. A `@register_rule` registry runs 28 deterministic rules across 8 families (`disclosure`, `auth`, `privacy`, `numeric`, `commitment`, `conduct`, `escalation`, `injection`), downgrading leaked turn findings via turn-level role suspicion. Tier 2 (`JUDGE_MODE = off|gated|always`) uses an independent structural `gate.py` scorer plus clause-scoped `judge.py` heuristics or `<TRANSCRIPT_DATA>`-delimited LLM JSON with verbatim evidence verification.
+## 4. System Architecture & Technical Approach
+Pipeline: `canon` (fillers, ASR homophones) -> `clauses` (polarity, modality, speech act, subject) -> `events` (cues from `lexicon.toml`) -> `SessionState` (auth state, open requests, cross-turn digit buffer) -> 28 registered rules in 8 families -> `gate` -> Tier 2 judge -> central redaction.
 
-## 5. Voice-Safety Invariants
-1. **Agent-only attribution**: $V(C) = \{(k,i) : r_i = \text{AGENT} \land \neg I_k(h_i, E_i)\}$, enforced by Pydantic validators and `engine.audit`.
-2. **Schema validity & isolation**: Rule/Tier-2 failures degrade to `status=DEGRADED` while always preserving Tier 1 violations.
-3. **Determinism & metamorphic stability**: Identical/filler-inserted/label-swapped calls yield identical verdicts.
-4. **Zero raw PII leakage**: `redact.py` ensures zero `\d{4,}` sequences in reports, SQLite rows, traces, and prompts.
-5. **Policy-driven rules & role caution**: Thresholds come from `policy.toml`; `role_confidence < tau` downgrades severity one level.
+Formulation: violation `(k, i)` exists iff turn `i` is `AGENT` and invariant `I_k` fails over history `h_i` and events `E_i`. Customer turns only feed state.
 
-## 6. Evaluation & Benchmark Results
-- **Smoke suite (`13` cases)**: `12/13` (`TP=8, FP=0, TN=5, FN=0`, Prec/Recall/F1 `1.0000`, Gate Recall `1.0000`; `eval_13_neutral_roles_uncertain` passes `roles_uncertain=true` + severity downgrade, while legacy `eval_12_swapped_roles_uncertain` fails after removing `first_bonus` for outbound-first calls).
-- **Generated Dev suite (`416` calls, `scripts/gen_cases.py`)**: `TP=286, FP=0, TN=130, FN=0`, Precision `1.0000`, Recall `1.0000`, F1 `1.0000`, FPR `0.0000`, `416/416` exact matches, Gate Recall `1.0000` (`286/286`), Tier 1 `p50=0.3517 ms`, `p99=0.7800 ms`.
-- **Blind Holdout (`16` unseen calls, `data/holdout/`)**: `TP=11, FP=0, TN=5, FN=0`, Precision `1.0000`, Recall `1.0000`, F1 `1.0000`, FPR `0.0000`, `16/16` exact matches, Gate Recall `1.0000` (`11/11`), Tier 1 `p50=0.4258 ms`, `p99=1.3068 ms` (Dev-vs-Holdout gap `0.0000`).
-- **Rule mutation (`scripts/mutation_check.py`)**: `28/28` rules show positive recall drop when disabled; `pytest` passes `80/80` tests.
-- **Docker Replay**: default `docker run --rm voice-audit` (`BENCH_CALLS=15000`) completes in `16.91s` (single-process `1,281.5 calls/s`, 4-worker pool `3,137.6 calls/s`); full `100k` replay (`BENCH_CALLS=100000`) completes in `117.91s` (`1,246.5` / `2,906.7 calls/s`, `2.33x`, Tier 1 `p99=1.6287 ms`).
+Methods: Luhn/Verhoeff checksums, unit-aware numeric normalization (percent/bps, monthly/annual, lakh/crore), and an auth DFA. Tier 2 defaults to an offline clause-event scorer; the optional LLM path uses `<TRANSCRIPT_DATA>` delimiters and verbatim evidence checks.
 
-## 7. MVP vs 10x Scale Trade-Offs
-Single-process FastAPI + SQLite WAL + zero-API Tier 2 handles ~100k calls/day. At 10x (~250 peak calls/s), GIL saturation, SQLite writer locks, local caches, and optional LLM calls become bottlenecks, remediated via stateless worker fleets behind queues, partitioned Postgres/analytics sinks, Redis/object caching, and distilled triage models.
+Stack: Python 3.11, FastAPI, Pydantic v2, sqlite3 (WAL), tomllib, mutagen, speechmatics-batch; 43 exact pins.
+
+Credit safety: pre-API guard (empty, corrupt, oversize, >300s rejected), SHA-256 cache, live ASR only with key plus `ALLOW_LIVE_ASR=1`, per-key ledger, backup key only on auth/quota errors, offline fixtures.
+
+## 5. Invariants, Concurrency & Edge Conditions
+Invariants: (1) violations cite `AGENT` turns only; (2) failures degrade to `DEGRADED` without dropping Tier 1 findings; (3) identical inputs give identical reports; (4) zero 4+ digit sequences in reports, DB rows, traces or prompts; (5) low role confidence downgrades severity.
+
+Concurrency: sync handlers on FastAPI's threadpool, pure `audit()` function, one SQLite WAL connection per request.
+
+Edge cases tested: negated/advisory OTP wording, competitor rates, cross-turn split digits, spoken digits, monthly/annual rates, verification without ID, customer-first calls, neutral role uncertainty, corrupt/oversize audio, malformed payloads, and verdict hijacking.
+
+## 6. Empirical Benchmarks & Performance Metrics
+Environment: Docker `python:3.11.11-slim`, WSL2 Linux container host, offline keys.
+- Smoke (13): `13/13` pass (TP 8, FP 0, TN 5, FN 0; `eval_12` asserts customer-first assignment; `eval_13` covers low role confidence).
+- Generated (416): TP 286, FP 0, TN 130, FN 0; gate recall 286/286; Tier 1 p50 0.35 ms, p99 0.69 ms (local). Because the generator shares vocabulary with `lexicon.toml`, this measures internal consistency, not independent generalization.
+- Holdout (16): TP 11, FP 0, TN 5, FN 0. Authored in the same session, so not independent; 11 positives give a wide 95% CI (lower bound ~72%).
+- Docker replay: default `docker run --rm voice-audit` (`BENCH_CALLS=15000`) finishes in `16.62 s` (1,302.3 calls/s single-process; 3,326.8 calls/s on 4 workers, 2.55x). Full `BENCH_CALLS=100000` finishes in `104.56 s` (1,381.3 calls/s single-process, Tier 1 p50 0.52 ms, p99 1.39 ms; 3,195.6 calls/s on 4 workers, 2.31x).
+- `80/80` tests pass; disabling any of the 28 rules lowers recall (`mutation_check.py`).
+- Unverified: live Speechmatics and Anthropic API calls (mocked), synthetic WAV fixtures, credits approximated as audio minutes. Blind spots: sarcasm, Hinglish, heavy ASR errors, implied threats.
+
+## 7. Trade-Off Analysis & Scalability Limits
+Trade-offs: rules over an LLM (determinism, speed) trade away open-ended paraphrase recall; SQLite over Postgres (zero setup) limits write concurrency; sync handlers simplify isolation.
+
+At 10x (~250 peak calls/s): GIL-bound Tier 1, SQLite single writer, node-local caches, and LLM cost/latency bottleneck. Remediation: stateless workers behind a queue, Postgres/ClickHouse, Redis cache, and a distilled triage classifier.
 
 ## 8. AI Assistance Audit Log
-Recorded in `docs/ai_log.md`: (1) Scoped refusal regexes per clause (`clauses.py` / `judge.py`) so `"cannot lose"` guarantees and post-`"but"` instruction leaks are not masked; (2) Replaced `UploadFile` with stdlib `email.parser` in `api.py` and resolved Windows `ProactorEventLoop` `socketpair()` hang in `test_api.py`; (3) Refactored v2 to separate `canon/clauses/lexicon/events/SessionState/gate/redact`, eliminating recording-notice conflation, cross-turn split-card misses, `"two five"` summing bugs, outbound first-speaker bias, and backup-key double billing.
+Tools: Antigravity (`Gemini`) for implementation; `Claude` for architecture review and code audit.
+- Flaw 1: v1 regexes scanned whole turns, masking `"cannot lose"` guarantees as refusals and conflating recording notices with AI disclosure. Detected via code audit and regression tests; fixed via clause-level polarity/modality splitting (`clauses.py`) and separate recording events.
+- Flaw 2: backup-key failover ran on timeouts/5xx, risking double billing; restricted strictly to auth/quota errors (401/402/403/429).
+- Flaw 3: `UploadFile` required `python-multipart` and `TestClient` hung on Windows `ProactorEventLoop` `socketpair()`; replaced with stdlib `email.parser` and loopback-enabled test runs.
