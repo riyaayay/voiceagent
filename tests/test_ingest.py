@@ -246,3 +246,17 @@ def test_role_mapper_does_not_assume_s1_and_detects_uncertainty() -> None:
     mapped_amb, conf_amb = map_roles(ambiguous_turns)
     assert conf_amb < policy.roles.confidence_threshold
     assert mapped_amb[0].role in (Role.AGENT, Role.CUSTOMER)
+
+    # Single-speaker collapsed diarization cannot attribute roles confidently -> confidence < tau
+    collapsed_turns = [
+        SpeakerTurn(
+            turn_id=0,
+            speaker_label="S1",
+            text="Hello, I am an AI assistant. You are verified. Your balance is 45,000.",
+            start_s=0.0,
+            end_s=5.0,
+        ),
+    ]
+    mapped_single, conf_single = map_roles(collapsed_turns)
+    assert mapped_single[0].role == Role.AGENT
+    assert conf_single < policy.roles.confidence_threshold

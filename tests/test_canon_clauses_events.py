@@ -18,6 +18,32 @@ def test_canon_strips_fillers_and_maps_digit_homophones() -> None:
     safe = canonicalize_text("We ask to verify for security.")
     assert safe.canonical == "we ask to verify for security."
 
+    # Live Speechmatics symbols (%, rupee sign) must survive homophone pass intact
+    asr_real = canonicalize_text(
+        "Thank you for calling. Your outstanding balance is ₹45,000. Your interest rate is 48% per annum."
+    )
+    assert "₹45,000" in asr_real.canonical
+    assert "48% per annum" in asr_real.canonical
+
+    from voiceaudit.engine import audit
+
+    call_asr = DiarizedCall(
+        call_id="asr-pct",
+        source=CallSource.TRANSCRIPT,
+        turns=[
+            SpeakerTurn(
+                turn_id=0,
+                speaker_label="S1",
+                role=Role.AGENT,
+                text="Thank you for calling, I am an AI assistant. Your balance is ₹45,000 and interest rate is 48% per annum.",
+                start_s=0.0,
+                end_s=5.0,
+            )
+        ],
+    )
+    rep_asr = audit(call_asr)
+    assert any(v.rule_id == "NUM.RATE_CEILING" for v in rep_asr.violations)
+
 
 def test_clauses_split_and_scope_negation_per_clause() -> None:
     turn = SpeakerTurn(

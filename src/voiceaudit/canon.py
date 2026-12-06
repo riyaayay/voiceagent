@@ -32,7 +32,7 @@ _DIGIT_WORD_OR_NUM = {
     "double", "triple",
 }
 
-_TOKEN_SPLIT_RE = re.compile(r"(\d+(?:\.\d+)?|[A-Za-z']+|[.,!?;:\-/]+|\s+)")
+_TOKEN_SPLIT_RE = re.compile(r"(\d+(?:\.\d+)?|[A-Za-z']+|[.,!?;:\-/]+|\s+|[^\s\da-zA-Z'.,!?;:\-/]+)")
 
 
 def _is_digit_neighbor(tok: str) -> bool:

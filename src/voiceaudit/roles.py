@@ -111,7 +111,8 @@ def map_roles(
     top_label, top_score = ranked[0]
 
     if len(ranked) == 1:
-        confidence = 0.65 if top_score >= 0.35 else 0.15
+        # Single-speaker diarization cannot contrast Agent vs Customer; keep confidence below tau.
+        confidence = 0.15
         assigned_role = Role.AGENT if top_score > 0 else Role.UNKNOWN
         return [
             t.model_copy(
