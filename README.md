@@ -30,11 +30,13 @@ POST /api/v1/audit/audio                    POST /api/v1/audit/transcript
 
 ## Quickstart
 
-Run the full offline end-to-end demo (synthetic audio fixtures + 12 smoke cases + 416 generated per-family evals + 100k-call benchmark, `< 3 minutes`, zero API keys required):
+Run the full offline end-to-end demo (fixtures + 13 smoke cases + 416 generated evals + 15k default / 100k full replay benchmark, no API keys required):
 
 ```bash
 make run
-# or on Windows without make:
+# or directly in Docker (recommended on Windows without make):
+docker build -t voice-audit . && docker run --rm voice-audit
+# or directly with Python:
 python scripts/run_demo.py
 ```
 
@@ -89,7 +91,7 @@ Copy `.env.example` to `.env` if enabling optional live APIs (missing keys defau
 
 ## Submission Word-Count Check
 
-Note: The final commit on `main` is documentation-only (`SUBMISSION.md`, `README.md`, `docs/ai_log.md`) and freezes `SUBMISSION.md` against code commit `f9af744654cc2533ddfd71a266b7367dc3f0709f`.
+Submitted HEAD is a documentation-only commit over code commit f9af744.
 
 ```bash
 wc -w SUBMISSION.md
