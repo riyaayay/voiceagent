@@ -92,7 +92,7 @@ Copy `.env.example` to `.env` if enabling optional live APIs (missing keys defau
 
 ## Submission Word-Count Check
 
-Submitted HEAD is a documentation-only commit over code commit f9af744.
+Submitted HEAD is a documentation-only commit over code commit 5085a76.
 
 ```bash
 wc -w SUBMISSION.md

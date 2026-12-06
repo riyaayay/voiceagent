@@ -1,5 +1,5 @@
 # Problem 4 – AI Voice Agent Safety & Invariant Verification
-**Candidate:** Riya Rathod | **Institution & Roll:** VIT Bhopal, 23bai10074 | **Repo:** https://github.com/riyaayay/voiceagent | **Target Commit:** `f9af744654cc2533ddfd71a266b7367dc3f0709f`
+**Candidate:** Riya Rathod | **Institution & Roll:** VIT Bhopal, 23bai10074 | **Repo:** https://github.com/riyaayay/voiceagent | **Target Commit:** `5085a769b5d6b646c3ec64eb1161bda797e925bd`
 
 ## 1. Problem Definition
 Autonomous voice agents on regulated financial calls can disclose account data before verification, leak card, Aadhaar, PAN or OTP values, quote out-of-policy rates, make unauthorized commitments, or obey spoken prompt injections. At 100,000 calls/day humans cannot review them, so VoiceAudit audits every call against agent-attributed invariants at bounded cost.
@@ -34,12 +34,12 @@ Edge cases: advisory OTPs, competitor rates, split/spoken digits, monthly rates,
 
 ## 6. Empirical Benchmarks & Performance Metrics
 Environment: Docker `python:3.11.11-slim` (WSL2 host), no API keys.
-- Smoke (13): `13/13` pass (TP 8, FP 0, TN 5, FN 0; `eval_12` checks customer-first assignment; `eval_13` tests low role confidence).
-- Generated (416): TP 286, FP 0, TN 130, FN 0; gate recall 286/286; Tier 1 p50 0.40 ms, p99 1.08 ms in Docker (0.35 / 0.80 ms local). Shares `lexicon.toml` vocabulary (internal consistency, not unseen generalization).
-- Holdout (16): TP 11, FP 0, TN 5, FN 0. Authored in same session (not independent; ~72% 95% CI lower bound).
-- Docker replay: default (`BENCH_CALLS=15000`) runs in `18.54 s` (1,201.1 calls/s single; 2,696.9 calls/s on 4 workers, 2.25x, p99 2.05 ms). Full `BENCH_CALLS=100000` runs in `104.56 s` (1,381.3 / 3,195.6 calls/s, 2.31x, p99 1.39 ms). Across runs p99 varied 1.1–3.0 ms and pool scaling 2.1–3.0x; figures above are from the final runs.
+- Smoke (13): `13/13` pass (TP 8, FP 0, TN 5, FN 0; `eval_12` checks customer-first assignment; `eval_13` tests role uncertainty).
+- Generated (416): TP 286, FP 0, TN 130, FN 0; gate recall 286/286; Tier 1 p50 0.40 ms, p99 1.08 ms Docker (0.35 / 0.80 ms local). Shares `lexicon.toml` terms (internal consistency).
+- Holdout (16): TP 11, FP 0, TN 5, FN 0. Same-session cases (not independent; ~72% 95% CI lower bound).
+- Docker replay: default (`15k`) finishes in `18.54 s` (1,201.1 / 2,696.9 calls/s on 4 workers, 2.25x, p99 2.05 ms); `100k` finishes in `104.56 s` (1,381.3 / 3,195.6 calls/s, 2.31x, p99 1.39 ms). Across runs p99 varied 1.1–3.0 ms and scaling 2.1–3.0x.
 - `80/80` tests pass; `28/28` mutation checks drop recall.
-- Unverified: live Speechmatics/Anthropic calls (mocked), synthetic WAVs, minute-based credit approximation. Blind spots: sarcasm, Hinglish, heavy ASR noise, implied threats.
+- Live Speechmatics verified once per 42s WAV (real transcription, 1.42 est. min saved as fixtures; female TTS collapsed to `S1`, `"48%"` showed symbol stripping); vendor JSON omits credit count so rate remains an estimate. LLM mocked. Blind spots: sarcasm, Hinglish, noisy ASR, implied threats.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 Trade-offs: rules over LLM favor determinism and speed over paraphrase recall; SQLite over Postgres trades write concurrency for zero setup; sync handlers simplify isolation.
