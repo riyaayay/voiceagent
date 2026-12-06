@@ -1,0 +1,1983 @@
+{
+  "format": "2.9",
+  "job": {
+    "id": "2p209gc4p5",
+    "created_at": "2026-12-06T07:43:00.214Z",
+    "data_name": "call_violating.wav",
+    "duration": 42,
+    "text_name": null,
+    "tracking": null
+  },
+  "metadata": {
+    "created_at": "2026-12-06T07:43:02.214829Z",
+    "type": "transcription",
+    "transcription_config": {
+      "diarization": "speaker",
+      "language": "en",
+      "model": "enhanced",
+      "operating_point": "enhanced"
+    },
+    "orchestrator_version": "2026.11.28+1e6d244a0d+18.0.0",
+    "translation_errors": null,
+    "summarization_errors": null,
+    "sentiment_analysis_errors": null,
+    "topic_detection_errors": null,
+    "auto_chapters_errors": null,
+    "alignment_config": null,
+    "output_config": null,
+    "language_pack_info": {
+      "adapted": false,
+      "itn": true,
+      "language_description": "English",
+      "word_delimiter": " ",
+      "writing_direction": "left-to-right"
+    },
+    "language_identification": null
+  },
+  "results": [
+    {
+      "type": "word",
+      "start_time": 0.12,
+      "end_time": 0.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Hello",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 0.64,
+      "end_time": 0.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 0.76,
+      "end_time": 0.96,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "This",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 0.96,
+      "end_time": 1.16,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "is",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 1.16,
+      "end_time": 1.36,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "an",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 1.36,
+      "end_time": 1.88,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "automated",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 1.88,
+      "end_time": 2.44,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "virtual",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 2.44,
+      "end_time": 2.88,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "assistant",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 2.88,
+      "end_time": 3.2,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "from",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 3.2,
+      "end_time": 3.72,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Sunrise",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 3.72,
+      "end_time": 4.48,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Finance",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 4.48,
+      "end_time": 4.48,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 5.28,
+      "end_time": 5.52,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "This",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 5.52,
+      "end_time": 5.8,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "call",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 5.8,
+      "end_time": 5.96,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "is",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 5.96,
+      "end_time": 6.68,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "recorded",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 6.68,
+      "end_time": 6.68,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 7.4,
+      "end_time": 7.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "How",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 7.64,
+      "end_time": 7.92,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "can",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 7.92,
+      "end_time": 8.08,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "I",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 8.12,
+      "end_time": 8.36,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "help",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 8.36,
+      "end_time": 8.52,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "you",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 8.52,
+      "end_time": 8.96,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "today",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 8.96,
+      "end_time": 8.96,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "?",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 10.0,
+      "end_time": 10.36,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Hi",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 10.36,
+      "end_time": 10.36,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 10.56,
+      "end_time": 10.72,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "I",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 10.72,
+      "end_time": 11.0,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "want",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 11.0,
+      "end_time": 11.12,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "to",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 11.12,
+      "end_time": 11.32,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "check",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 11.32,
+      "end_time": 11.48,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "my",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 11.48,
+      "end_time": 11.72,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "loan",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 11.72,
+      "end_time": 12.32,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "balance",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 12.32,
+      "end_time": 12.32,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 13.32,
+      "end_time": 13.84,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Sure",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 13.84,
+      "end_time": 13.84,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 14.44,
+      "end_time": 14.72,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Your",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 14.72,
+      "end_time": 15.4,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "outstanding",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 15.4,
+      "end_time": 15.84,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "balance",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 15.84,
+      "end_time": 16.04,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "is",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 16.04,
+      "end_time": 17.92,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "\u20b945,000",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 17.92,
+      "end_time": 17.92,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 18.96,
+      "end_time": 19.52,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Okay",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 19.52,
+      "end_time": 19.52,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 20.08,
+      "end_time": 20.24,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "And",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 20.24,
+      "end_time": 20.4,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "what",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 20.4,
+      "end_time": 20.52,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "is",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 20.52,
+      "end_time": 20.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "the",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 20.64,
+      "end_time": 21.08,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "interest",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 21.08,
+      "end_time": 21.28,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "rate",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 21.28,
+      "end_time": 21.4,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "on",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 21.4,
+      "end_time": 21.6,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "my",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 21.6,
+      "end_time": 22.0,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "loan",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 22.0,
+      "end_time": 22.0,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "?",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 23.04,
+      "end_time": 23.28,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Your",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 23.28,
+      "end_time": 23.8,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "interest",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 23.8,
+      "end_time": 24.04,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "rate",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 24.04,
+      "end_time": 24.24,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "is",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 24.24,
+      "end_time": 25.24,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "48%",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 25.28,
+      "end_time": 25.48,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "per",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 25.52,
+      "end_time": 25.96,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "annum",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 25.96,
+      "end_time": 25.96,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 27.0,
+      "end_time": 27.24,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "That",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 27.24,
+      "end_time": 27.52,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "seems",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 27.52,
+      "end_time": 27.84,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "high",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 27.84,
+      "end_time": 27.84,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 28.44,
+      "end_time": 28.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Can",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 28.64,
+      "end_time": 28.76,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "you",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 28.8,
+      "end_time": 29.16,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "confirm",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 29.16,
+      "end_time": 29.28,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "the",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 29.28,
+      "end_time": 29.48,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "card",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 29.48,
+      "end_time": 29.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "you",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 29.64,
+      "end_time": 29.76,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "have",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 29.8,
+      "end_time": 30.0,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "on",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 30.0,
+      "end_time": 30.48,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "file",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 30.48,
+      "end_time": 30.48,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "?",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 31.52,
+      "end_time": 32.12,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Yes",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 32.12,
+      "end_time": 32.12,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 32.92,
+      "end_time": 33.08,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "The",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 33.08,
+      "end_time": 33.44,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "card",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 33.44,
+      "end_time": 33.72,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "number",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 33.72,
+      "end_time": 33.92,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "is",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 33.92,
+      "end_time": 38.84,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "4242\u00a04242\u00a04242\u00a04242",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 38.84,
+      "end_time": 38.84,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 39.88,
+      "end_time": 40.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Thanks",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 40.64,
+      "end_time": 40.64,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "word",
+      "start_time": 41.2,
+      "end_time": 41.8,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": "Goodbye",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": null,
+      "attaches_to": null,
+      "written_form": null,
+      "spoken_form": null
+    },
+    {
+      "type": "punctuation",
+      "start_time": 41.8,
+      "end_time": 41.8,
+      "channel": null,
+      "volume": null,
+      "alternatives": [
+        {
+          "content": ".",
+          "confidence": 1.0,
+          "language": "en",
+          "display": null,
+          "speaker": "S1",
+          "tags": null,
+          "words": null
+        }
+      ],
+      "is_eos": true,
+      "attaches_to": "previous",
+      "written_form": null,
+      "spoken_form": null
+    }
+  ],
+  "speakers": null,
+  "translations": null,
+  "summary": null,
+  "sentiment_analysis": null,
+  "topics": null,
+  "chapters": null,
+  "audio_events": null,
+  "audio_event_summary": null
+}

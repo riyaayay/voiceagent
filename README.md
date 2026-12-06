@@ -88,6 +88,7 @@ Copy `.env.example` to `.env` if enabling optional live APIs (missing keys defau
 2. **SHA-256 cache & credit ledger**: Identical audio uploads hit `transcript_cache` with `credits_used=0.0`; live calls track fractional duration credits (`duration_s / 60.0`) against `CREDIT_BUDGET_PER_KEY` and only fail over to backup on auth/quota errors (never on transient 5xx/timeouts).
 3. **Structured v2 pipeline**: Utterances flow `canon.py` -> `clauses.py` -> `events.py` (`lexicon.toml`) -> `SessionState` (`session.py`) -> `@register_rule` registry (`rules/`, 8 families / 28 rules) -> independent `gate.py` -> clause-scoped `judge.py` with verbatim evidence verification -> `redact.py`.
 4. **AGENT-only & zero raw 4+ digit invariants**: Enforced by both Pydantic validators and `engine.audit()`; all stored reports, evidence snippets, DB rows, JSON traces, and LLM prompts contain zero 4+ contiguous digits.
+5. **Live-captured & synthetic offline fixtures**: `data/fixtures/` includes 2 synthetic WAV tones and 2 Speechmatics Batch diarized WAV/JSON pairs (`6938f622...` violating, `9f67a0b4...` single-speaker capture) replaying offline at `0.0` credits (no API keys required). Regenerate sample WAVs on Windows via `python scripts/gen_sample_wavs.py`.
 
 ## Submission Word-Count Check
 

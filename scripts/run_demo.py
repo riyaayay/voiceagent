@@ -59,7 +59,8 @@ def main() -> int:
             print(
                 f"Fixture {wav_path.name[:12]}... -> status={report.status.value} "
                 f"source={report.ingestion.source.value} credits_used={report.ingestion.credits_used} "
-                f"risk={report.risk_score:.2f} violations={[v.rule_id for v in report.violations]} "
+                f"turns={len(call.turns)} risk={report.risk_score:.2f} "
+                f"violations={[v.rule_id for v in report.violations]} "
                 f"trace_latency_ms={trace['total_latency_ms']:.4f}",
                 flush=True,
             )

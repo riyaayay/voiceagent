@@ -112,7 +112,7 @@ def test_transcript_round_trip_and_trace_fields(tmp_path: Path) -> None:
 def test_audio_fixture_multipart_and_raw_round_trips(tmp_path: Path) -> None:
     client, trace_path = _test_client(tmp_path)
     fixtures = sorted(Path("data/fixtures").glob("*.wav"))
-    assert len(fixtures) == 2
+    assert len(fixtures) == 4
 
     wav_bytes = fixtures[0].read_bytes()
     resp = client.post(

@@ -182,7 +182,7 @@ def test_primary_fails_then_backup_used_then_fixture_fallback(tmp_path: Path) ->
 def test_no_keys_uses_bundled_fixture_at_zero_credits(tmp_path: Path) -> None:
     store = AuditStore(tmp_path / "test.db")
     fixtures = sorted(Path("data/fixtures").glob("*.wav"))
-    assert len(fixtures) == 2
+    assert len(fixtures) == 4
 
     wav_bytes = fixtures[0].read_bytes()
     settings = Settings(speechmatics_key_primary=None, speechmatics_key_backup=None, allow_live_asr=False)
