@@ -21,7 +21,7 @@ venv/
 .ruff_cache/
 dist/
 build/
-
+Problem 4 Voice Agent Safety & Invariant Verification - Final MVP Plan.pdf
 # Logs & scratch
 *.jsonl
 logs/
